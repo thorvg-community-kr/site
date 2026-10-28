@@ -40,6 +40,7 @@ const { events, current } = Astro.props as {
   events: HackathonEvent[];
   current: HackathonEvent | null;
 };
+const participationLabel = current?.notice.labels.find((label) => /^(hackathon|gamejam)$/i.test(label)) ?? 'Hackathon';
 
 const processor = await createMarkdownProcessor({
   remarkPlugins: [remarkAlert, stripUnsafeMarkdown, [remarkLottieImages, { base }], remarkGithubVideos],
@@ -144,10 +145,10 @@ const formatDate = (date: string) =>
             {!current.closingNotice && (
               <a
                 class="btn btn--primary"
-                href={`https://github.com/${live.repository}/issues/new?labels=Hackathon`}
+                href={`https://github.com/${live.repository}/issues/new?labels=${encodeURIComponent(participationLabel)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="GitHub에서 Hackathon 이슈 만들어 참여하기 (새 창)"
+                aria-label={`GitHub에서 ${participationLabel} 이슈 만들어 참여하기 (새 창)`}
               >참여하기</a>
             )}
           </footer>

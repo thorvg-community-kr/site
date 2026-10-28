@@ -1,7 +1,7 @@
-// Hackathon data rules:
-// A start notice has both `Hackathon` and `Notice` labels and ends with `(YYYY-MM-DD)`.
+// Hackathon and Gamejam data rules:
+// A start notice has `Hackathon` or `Gamejam`, plus `Notice`, and ends with `(YYYY-MM-DD)`.
 // An end notice has the same labels and ends with `(YYYY-MM-DD)(END)`.
-// A project has only the `Hackathon` label and belongs to the latest earlier notice.
+// A project has `Hackathon` or `Gamejam` without `Notice` and belongs to the latest earlier notice.
 const NOTICE_DATE = /\((\d{4}-\d{2}-\d{2})\)\s*$/;
 const END_NOTICE_DATE = /\((\d{4}-\d{2}-\d{2})\)\s*\(END\)\s*$/i;
 
@@ -42,7 +42,9 @@ export function extractShowcases(body = '') {
 }
 
 export function groupHackathons(issues = []) {
-  const hackathonIssues = issues.filter((issue) => hasLabel(issue, 'hackathon'));
+  const hackathonIssues = issues.filter((issue) =>
+    hasLabel(issue, 'hackathon') || hasLabel(issue, 'gamejam')
+  );
   const events = hackathonIssues
     .filter((issue) => hasLabel(issue, 'notice') && parseNoticeDate(issue.title))
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())

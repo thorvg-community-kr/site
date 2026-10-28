@@ -26,10 +26,11 @@ async function fetchAll(url) {
   return items;
 }
 
-const raw = await fetchAll(
-  `https://api.github.com/repos/${repository}/issues?labels=Hackathon&state=all&per_page=100`
-);
-const issues = raw
+const raw = (await Promise.all(['Hackathon', 'Gamejam'].map((label) => fetchAll(
+  `https://api.github.com/repos/${repository}/issues?labels=${label}&state=all&per_page=100`
+)))).flat();
+const uniqueIssues = new Map(raw.map((issue) => [issue.number, issue]));
+const issues = [...uniqueIssues.values()]
   .filter((issue) => !issue.pull_request)
   .map((issue) => ({
     number: String(issue.number),
@@ -43,4 +44,4 @@ const issues = raw
   }));
 
 await writeFile(output, `${JSON.stringify({ generatedAt: new Date().toISOString(), repository, issues }, null, 2)}\n`);
-console.log(`Synced ${issues.length} hackathon issue(s) from ${repository}.`);
+console.log(`Synced ${issues.length} hackathon/gamejam issue(s) from ${repository}.`);
