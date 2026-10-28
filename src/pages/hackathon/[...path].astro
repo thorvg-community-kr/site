@@ -1,0 +1,21 @@
+---
+import ProjectRedirect from '../../components/ProjectRedirect.astro';
+import live from '../../data/live-hackathon.json';
+import { groupHackathons } from '../../lib/hackathon.js';
+
+export function getStaticPaths() {
+  return [
+    { params: { path: undefined }, props: { target: 'project/' } },
+    ...groupHackathons(live.issues).flatMap((event) => [
+      { params: { path: event.date }, props: { target: `project/${event.date}/` } },
+      ...(event.projects as { number: string }[]).map((project) => ({
+        params: { path: `project/${project.number}` },
+        props: { target: `project/entry/${project.number}/` },
+      })),
+    ]),
+  ];
+}
+
+const { target } = Astro.props as { target: string };
+---
+<ProjectRedirect target={import.meta.env.BASE_URL + target} />

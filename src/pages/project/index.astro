@@ -7,9 +7,9 @@ import { groupHackathons } from '../../lib/hackathon.js';
 const events = groupHackathons(live.issues);
 ---
 <Base
-  title="Hackathon"
-  description="OSSCA 2026 ThorVG 해커톤 공지와 참여 프로젝트를 확인합니다."
-  active="hackathon"
+  title="Project"
+  description="ThorVG를 활용한 프로젝트를 확인합니다."
+  active="project"
 >
-  <HackathonBoard events={events} current={events[0] ?? null} />
+  <HackathonBoard events={events} current={events[0] ?? null} showProjects />
 </Base>

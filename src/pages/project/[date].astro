@@ -12,9 +12,9 @@ const events = groupHackathons(live.issues);
 const current = events.find((event) => event.date === Astro.params.date) ?? null;
 ---
 <Base
-  title="Hackathon"
-  description="OSSCA 2026 ThorVG 해커톤 공지와 참여 프로젝트를 확인합니다."
-  active="hackathon"
+  title="Project"
+  description="OSSCA 2026 ThorVG 프로젝트 공지와 출품작을 확인합니다."
+  active="project"
 >
   <HackathonBoard events={events} current={current} />
 </Base>

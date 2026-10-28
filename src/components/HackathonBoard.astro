@@ -2,6 +2,7 @@
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { remarkAlert } from 'remark-github-blockquote-alert';
 import MermaidDiagrams from './MermaidDiagrams.astro';
+import ProjectPlayground from './ProjectPlayground.astro';
 import live from '../data/live-hackathon.json';
 import { extractFirstImage, stripUnsafeMarkdown } from '../lib/hackathon.js';
 import { resolveHackathonThumbnail } from '../lib/hackathon-images.js';
@@ -36,10 +37,22 @@ interface HackathonEvent {
 }
 
 const base = import.meta.env.BASE_URL;
-const { events, current } = Astro.props as {
+const { events, current, showProjects = false } = Astro.props as {
   events: HackathonEvent[];
   current: HackathonEvent | null;
+  showProjects?: boolean;
 };
+const projectsVisible = showProjects || !current;
+const projectTools = [
+  { id: 'lottie', label: 'LottiePlayer' },
+  { id: 'viewer', label: 'ThorVG Viewer' },
+  { id: 'webcanvas', label: 'WebCanvas' },
+  { id: 'janitor', label: 'Janitor' },
+  { id: 'partial-render', label: 'Partial Render' },
+  { id: 'marble-race', label: 'Marble Race' },
+  { id: 'pirates', label: 'Thor Pirates' },
+  { id: 'thorui', label: 'ThorUI' },
+];
 const participationLabel = current?.notice.labels.find((label) => /^(hackathon|gamejam)$/i.test(label)) ?? 'Hackathon';
 
 const processor = await createMarkdownProcessor({
@@ -56,7 +69,7 @@ const projects = current
     })))
   : [];
 const eventHref = (event: HackathonEvent) =>
-  event === events[0] ? base + 'hackathon' : base + 'hackathon/' + event.date;
+  event === events[0] ? base + 'project/#event' : base + 'project/' + event.date + '/';
 const formatDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('ko-KR', {
     year: 'numeric',
@@ -66,66 +79,89 @@ const formatDate = (date: string) =>
   });
 ---
 <section class="hackathon-studio">
-  <aside class="hackathon-studio__sidebar" aria-label="해커톤 플레이그라운드">
+  <aside class="hackathon-studio__sidebar" aria-label="프로젝트 플레이그라운드">
     <header class="hackathon-studio__sidebar-head">
-      <p class="hackathon-studio__label">Hackathon</p>
-      <p class="hackathon-studio__count">{events.length}회</p>
+      <p class="hackathon-studio__label">Project</p>
     </header>
 
-    {events.length > 0 && (
-      <nav class="hackathon-tree" aria-label="해커톤과 출품작">
-        {events.map((event) => (
-          <details class="hackathon-tree__event" open={event === current}>
-            <summary>
-              <span class="hackathon-tree__event-copy">
-                <span class="hackathon-tree__event-title">{event.title}</span>
-                <time datetime={event.date}>{event.date}</time>
-              </span>
-              <span class:list={['hackathon-tree__status', { 'is-ended': event.closingNotice }] }>
-                {event.closingNotice ? '종료' : '진행 중'}
-              </span>
-            </summary>
-            <ul class="hackathon-tree__items">
+    <nav class="hackathon-tree" aria-label="프로젝트와 출품작">
+      <details class="hackathon-tree__event" id="project-group" open={projectsVisible}>
+        <summary>
+          <span class="hackathon-tree__event-copy">
+            <span class="hackathon-tree__event-title" id="project-group-title">Project</span>
+          </span>
+        </summary>
+        <ul class="hackathon-tree__items" role="tablist" aria-labelledby="project-group-title" aria-orientation="vertical">
+          {projectTools.map((tool, index) => (
+            <li role="presentation">
+              <button
+                class:list={['hackathon-tree__item', { 'is-selected': projectsVisible && index === 0 }]}
+                id={'tab-' + tool.id}
+                type="button"
+                role="tab"
+                aria-controls={'panel-' + tool.id}
+                aria-selected={projectsVisible && index === 0 ? 'true' : 'false'}
+                tabindex={index === 0 ? '0' : '-1'}
+                data-project-panel={'panel-' + tool.id}
+              >
+                <span class="hackathon-tree__project-mark" aria-hidden="true"></span>
+                <span>{tool.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
+      {events.map((event) => (
+        <details class="hackathon-tree__event" open={event === current && !projectsVisible}>
+          <summary>
+            <span class="hackathon-tree__event-copy">
+              <span class="hackathon-tree__event-title">{event.title}</span>
+              <time datetime={event.date}>{event.date}</time>
+            </span>
+            <span class:list={['hackathon-tree__status', { 'is-ended': event.closingNotice }] }>
+              {event.closingNotice ? '종료' : '진행 중'}
+            </span>
+          </summary>
+          <ul class="hackathon-tree__items">
+            <li>
+              <a
+                class:list={['hackathon-tree__item', 'hackathon-home-link', { 'is-selected': event === current && !projectsVisible }]}
+                href={eventHref(event)}
+                aria-current={event === current && !projectsVisible ? 'page' : undefined}
+                data-current-home={event === current ? 'true' : undefined}
+              >
+                <span class="hackathon-tree__home-mark" aria-hidden="true">⌂</span>
+                <span>Home</span>
+              </a>
+            </li>
+            {event.showcases.map((showcase) => (
               <li>
-                <a
-                  class:list={['hackathon-tree__item', 'hackathon-home-link', { 'is-selected': event === current }]}
-                  href={eventHref(event)}
-                  aria-current={event === current ? 'page' : undefined}
-                  data-current-home={event === current ? 'true' : undefined}
+                <button
+                  class="hackathon-tree__item hackathon-showcase-trigger"
+                  type="button"
+                  data-showcase-url={showcase.link}
+                  data-showcase-title={showcase.repo}
+                  aria-pressed="false"
                 >
-                  <span class="hackathon-tree__home-mark" aria-hidden="true">⌂</span>
-                  <span>Home</span>
-                </a>
+                  <span class="hackathon-tree__project-mark" aria-hidden="true"></span>
+                  <span>{showcase.repo}</span>
+                </button>
               </li>
-              {event.showcases.map((showcase) => (
-                <li>
-                  <button
-                    class="hackathon-tree__item hackathon-showcase-trigger"
-                    type="button"
-                    data-showcase-url={showcase.link}
-                    data-showcase-title={showcase.repo}
-                    aria-pressed="false"
-                  >
-                    <span class="hackathon-tree__project-mark" aria-hidden="true"></span>
-                    <span>{showcase.repo}</span>
-                  </button>
-                </li>
-              ))}
-              {event.showcases.length === 0 && (
-                <li class="hackathon-tree__empty">작품 공개 전입니다.</li>
-              )}
-            </ul>
-          </details>
-        ))}
-      </nav>
-    )}
+            ))}
+            {event.showcases.length === 0 && (
+              <li class="hackathon-tree__empty">작품 공개 전입니다.</li>
+            )}
+          </ul>
+        </details>
+      ))}
+    </nav>
   </aside>
 
   <div class="hackathon-studio__workspace">
-    {!current && <p class="empty-state hackathon-studio__empty">아직 공지된 해커톤이 없습니다.</p>}
+    <ProjectPlayground visible={projectsVisible} />
 
     {current && (
-      <section class="hackathon-home" id="hackathon-home" aria-labelledby="hackathon-notice-title">
+      <section class="hackathon-home" id="hackathon-home" aria-labelledby="hackathon-notice-title" hidden={projectsVisible}>
         <article class="hackathon-notice">
           <div class="hackathon-notice__meta">
             <p class="eyebrow">{formatDate(current.date)}</p>
@@ -167,7 +203,7 @@ const formatDate = (date: string) =>
               <article class="hackathon-card">
                 <a
                   class="hackathon-card__link"
-                  href={base + 'hackathon/project/' + project.number}
+                  href={base + 'project/entry/' + project.number + '/'}
                 >
                   <span class="sr-only">{project.title} 상세 보기</span>
                 </a>
@@ -235,7 +271,7 @@ const formatDate = (date: string) =>
         class="hackathon-showcase__frame"
         id="hackathon-showcase-frame"
         src="about:blank"
-        title="선택한 해커톤 출품작"
+        title="선택한 프로젝트 출품작"
         loading="lazy"
         referrerpolicy="no-referrer"
         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups"
@@ -256,13 +292,61 @@ const formatDate = (date: string) =>
   const status = document.getElementById('hackathon-selection-status');
   const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>('.hackathon-showcase-trigger'));
   const currentHome = document.querySelector('[data-current-home="true"]');
+  const projectContent = document.getElementById('project-playground');
+  const projectGroup = document.getElementById('project-group') as HTMLDetailsElement | null;
+  const projectTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-project-panel]'));
+  const projectPanels = Array.from(projectContent?.querySelectorAll<HTMLElement>('[role="tabpanel"]') ?? []);
 
   const clearSelection = () => {
     document.querySelectorAll('.hackathon-tree__item').forEach((item) => {
       item.classList.remove('is-selected');
     });
     triggers.forEach((trigger) => trigger.setAttribute('aria-pressed', 'false'));
+    currentHome?.removeAttribute('aria-current');
+    projectTabs.forEach((tab, index) => {
+      tab.setAttribute('aria-selected', 'false');
+      tab.tabIndex = index === 0 ? 0 : -1;
+    });
   };
+
+  const selectProject = (selectedTab: HTMLButtonElement, moveFocus = false) => {
+    if (!projectContent) return;
+    clearSelection();
+    if (home) home.hidden = true;
+    if (showcase) showcase.hidden = true;
+    projectContent.hidden = false;
+    if (projectGroup) projectGroup.open = true;
+
+    projectTabs.forEach((tab) => {
+      const selected = tab === selectedTab;
+      tab.classList.toggle('is-selected', selected);
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    projectPanels.forEach((panel) => {
+      const selected = panel.id === selectedTab.dataset.projectPanel;
+      panel.classList.toggle('is-active', selected);
+      panel.hidden = !selected;
+    });
+
+    window.history.replaceState(null, '', '#project-' + selectedTab.id.slice(4));
+    if (status) status.textContent = `${selectedTab.textContent?.trim()} 프로젝트를 열었습니다.`;
+    if (moveFocus) selectedTab.focus();
+  };
+
+  projectTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectProject(tab));
+    tab.addEventListener('keydown', (event) => {
+      let next = index;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + projectTabs.length) % projectTabs.length;
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % projectTabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = projectTabs.length - 1;
+      else return;
+      event.preventDefault();
+      selectProject(projectTabs[next], true);
+    });
+  });
 
   triggers.forEach((trigger) => {
     trigger.addEventListener('click', () => {
@@ -274,9 +358,10 @@ const formatDate = (date: string) =>
       trigger.classList.add('is-selected');
       trigger.setAttribute('aria-pressed', 'true');
       if (home) home.hidden = true;
+      if (projectContent) projectContent.hidden = true;
       showcase.hidden = false;
       title.textContent = projectTitle;
-      frame.title = `${projectTitle} 해커톤 출품작`;
+      frame.title = `${projectTitle} 출품작`;
       if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
       source.setAttribute('href', url);
       source.setAttribute('aria-label', `${projectTitle} 새 창에서 열기`);
@@ -284,15 +369,33 @@ const formatDate = (date: string) =>
     });
   });
 
-  currentHome?.addEventListener('click', (event) => {
-    if (!showcase || showcase.hidden) return;
-    event.preventDefault();
+  const showCurrentHome = () => {
+    if (!currentHome || !home) return;
     clearSelection();
     currentHome.classList.add('is-selected');
-    showcase.hidden = true;
-    if (home) home.hidden = false;
-    if (status) status.textContent = '해커톤 공지를 열었습니다.';
+    currentHome.setAttribute('aria-current', 'page');
+    const eventGroup = currentHome.closest('details');
+    if (eventGroup) eventGroup.open = true;
+    if (showcase) showcase.hidden = true;
+    if (projectContent) projectContent.hidden = true;
+    home.hidden = false;
+    const href = currentHome.getAttribute('href');
+    if (href) window.history.replaceState(null, '', href);
+    if (status) status.textContent = '프로젝트 공지를 열었습니다.';
+  };
+
+  currentHome?.addEventListener('click', (event) => {
+    event.preventDefault();
+    showCurrentHome();
   });
+
+  const selectFromHash = () => {
+    const selectedTab = projectTabs.find((tab) => window.location.hash === '#project-' + tab.id.slice(4));
+    if (selectedTab) selectProject(selectedTab);
+    else if (window.location.hash === '#event') showCurrentHome();
+  };
+  window.addEventListener('hashchange', selectFromHash);
+  selectFromHash();
 </script>
 
 <MermaidDiagrams />

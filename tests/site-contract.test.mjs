@@ -9,7 +9,7 @@ const pages = {
   issues: 'issues/index.html',
   blog: 'blog/index.html',
   assignments: 'assignments/index.html',
-  playground: 'playground/index.html',
+  projects: 'project/index.html',
   schedule: 'schedule/index.html',
 };
 
@@ -74,11 +74,12 @@ test('home page navigation keeps English labels and links ThorVG below the dashb
   }
   assert.doesNotMatch(navigation, />ThorVG<\/a>/);
   assert.doesNotMatch(navigation, />DeepWiki|>Wiki/);
-  const playgroundLink = navigation.match(
-    /<a\b(?=[^>]*href="[^"]*playground")[^>]*>Playground<\/a>/
+  const projectLink = navigation.match(
+    /<a\b(?=[^>]*href="[^"]*project\/")[^>]*>Project<\/a>/
   )?.[0];
-  assert.ok(playgroundLink);
-  assert.doesNotMatch(playgroundLink, /aria-label=/);
+  assert.ok(projectLink);
+  assert.doesNotMatch(projectLink, /aria-label=/);
+  assert.ok(!navigation.includes('>Playground</a>'));
   assert.doesNotMatch(source, /nav__label--compact|>실습</);
   const dashboardIndex = html.indexOf('home-dashboard');
   const thorvgLinkIndex = html.indexOf(`href="${sitePath('thorvg')}"`);
@@ -716,7 +717,7 @@ test('generated internal paths preserve the configured base separator', async ()
   const [home, blog, playground] = await Promise.all([
     readPage(pages.home),
     readPage(pages.blog),
-    readPage(pages.playground),
+    readPage(pages.projects),
   ]);
   const html = home + blog + playground;
 
@@ -735,8 +736,8 @@ test('generated internal paths preserve the configured base separator', async ()
 
 test('playground bootstraps an absolute bundled sample with the shared pinned player', async () => {
   const [html, source, layout] = await Promise.all([
-    readPage(pages.playground),
-    readSource('src/pages/playground.astro'),
+    readPage(pages.projects),
+    readSource('src/components/ProjectPlayground.astro'),
     readSource('src/layouts/Base.astro'),
   ]);
   const player = html.match(/<lottie-player\b(?=[^>]*\bid="lottie-player")[^>]*>/)?.[0];
@@ -762,8 +763,8 @@ test('playground bootstraps an absolute bundled sample with the shared pinned pl
 
 test('playground reloads through the public player API and exposes loading failures', async () => {
   const [html, source] = await Promise.all([
-    readPage(pages.playground),
-    readSource('src/pages/playground.astro'),
+    readPage(pages.projects),
+    readSource('src/components/ProjectPlayground.astro'),
   ]);
   const loadFunction = source.match(/async function loadLottie\(src, nextObjectUrl\) \{[\s\S]*?\n      \}/)?.[0];
 
@@ -791,8 +792,8 @@ test('playground reloads through the public player API and exposes loading failu
 
 test('playground keeps labeled Lottie controls compact without advanced or renderer settings', async () => {
   const [html, source, css] = await Promise.all([
-    readPage(pages.playground),
-    readSource('src/pages/playground.astro'),
+    readPage(pages.projects),
+    readSource('src/components/ProjectPlayground.astro'),
     readSource('src/styles/global.css'),
   ]);
 
@@ -813,13 +814,18 @@ test('playground keeps labeled Lottie controls compact without advanced or rende
 });
 
 test('playground embeds the exact hosted tools with matching fallback links', async () => {
-  const html = await readPage(pages.playground);
+  const html = await readPage(pages.projects);
   const urls = [
     'https://thorvg.github.io/thorvg.view/',
     'https://thorvg-playground.vercel.app/showcase/custom-transform',
     'https://thorvg-janitor.vercel.app/',
+    'https://thorvg.github.io/thorvg.demo.partial-render/',
+    'https://thorvg-marblerace.vercel.app/',
+    'https://thorvg-pirates.vercel.app/',
+    'https://thorvg.github.io/thorvg.demo.ui/',
   ];
-  const frames = html.match(/<iframe\b[^>]*>/g) ?? [];
+  const frames = (html.match(/<iframe\b[^>]*>/g) ?? [])
+    .filter((frame) => !frame.includes('src="about:blank"'));
 
   assert.equal(frames.length, urls.length, 'playground page must contain all hosted tool frames');
   for (const url of urls) {
@@ -845,22 +851,32 @@ test('playground embeds the exact hosted tools with matching fallback links', as
   assert.match(webCanvas, /\ballow="clipboard-write"/);
 });
 
-test('playground tabs expose their tab-panel relationships and keyboard controls', async () => {
-  const [html, source] = await Promise.all([
-    readPage(pages.playground),
-    readSource('src/pages/playground.astro'),
+test('Project groups expose their collapsible list, panels, and keyboard controls', async () => {
+  const [html, source, legacy] = await Promise.all([
+    readPage(pages.projects),
+    readSource('src/components/HackathonBoard.astro'),
+    readPage('playground/index.html'),
   ]);
   const contracts = [
     ['tab-lottie', 'panel-lottie', 'true', '0'],
     ['tab-viewer', 'panel-viewer', 'false', '-1'],
     ['tab-webcanvas', 'panel-webcanvas', 'false', '-1'],
     ['tab-janitor', 'panel-janitor', 'false', '-1'],
+    ['tab-partial-render', 'panel-partial-render', 'false', '-1'],
+    ['tab-marble-race', 'panel-marble-race', 'false', '-1'],
+    ['tab-pirates', 'panel-pirates', 'false', '-1'],
+    ['tab-thorui', 'panel-thorui', 'false', '-1'],
   ];
 
-  assert.match(html, /<aside\b[^>]*class="playground-sidebar"[^>]*>/);
-  assert.match(html, /id="playground-sidebar-toggle"/);
-  for (const label of ['LottiePlayer', 'ThorVG Viewer', 'WebCanvas', 'Janitor']) {
-    assert.ok(html.includes(`>${label}</button>`), `playground must show ${label} as a tab`);
+  assert.match(html, /<aside\b[^>]*class="hackathon-studio__sidebar"[^>]*>/);
+  const projectGroup = html.match(/<details\b(?=[^>]*\bid="project-group")[^>]*>/)?.[0];
+  assert.ok(projectGroup, 'Project tools must use the collapsible event tree');
+  assert.match(projectGroup, /\bopen(?:[ =>])/);
+  assert.ok(html.includes('<title>Project |'));
+  assert.ok(legacy.includes(sitePath('project/') + '#project-lottie'));
+  assert.ok(!html.includes('id="playground-sidebar"'));
+  for (const label of ['LottiePlayer', 'ThorVG Viewer', 'WebCanvas', 'Janitor', 'Partial Render', 'Marble Race', 'Thor Pirates', 'ThorUI']) {
+    assert.ok(html.includes(`>${label}</span>`), `playground must show ${label} as a tab`);
   }
   assert.doesNotMatch(html, /ThorVG 플레이그라운드/);
   assert.doesNotMatch(html, /Lottie 애니메이션을 재생하고/);
@@ -876,31 +892,30 @@ test('playground tabs expose their tab-panel relationships and keyboard controls
     );
   }
 
-  for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+  for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) {
     assert.ok(source.includes(`'${key}'`), `tab keyboard handling must support ${key}`);
   }
   assert.match(source, /\.focus\(\)/);
-  assert.match(source, /sidebar\.classList\.toggle\('is-compact'\)/);
 });
 
-test('playground styles use a desktop sidebar and a narrow-screen tool list', async () => {
+test('project demos share the collapsible sidebar on desktop and narrow screens', async () => {
   const css = await readSource('src/styles/global.css');
-  const shell = css.match(/\.playground-shell\s*\{([^}]*)\}/)?.[1];
-  const sidebar = css.match(/\.playground-sidebar\s*\{([^}]*)\}/)?.[1];
+  const shell = css.match(/\.hackathon-studio\s*\{([^}]*)\}/)?.[1];
+  const sidebar = css.match(/\.hackathon-studio__sidebar\s*\{([^}]*)\}/)?.[1];
   const frame = css.match(/\.pg-frame\s*\{([^}]*)\}/)?.[1];
   const player = css.match(/\.pg-lottie-player\s*\{([^}]*)\}/)?.[1];
 
-  assert.match(shell, /grid-template-columns:\s*auto\s+minmax\(0,\s*1fr\)/);
+  assert.match(shell, /grid-template-columns:\s*300px\s+minmax\(0,\s*1fr\)/);
   assert.match(sidebar, /border-right:\s*1px\s+solid\s+var\(--hairline\)/);
-  assert.match(css, /\.playground-sidebar\.is-compact\s*\{[^}]*width:\s*56px/);
-  assert.match(css, /\.playground-workspace\s*\{[^}]*background:\s*var\(--canvas\)/);
+  assert.match(css, /\.hackathon-studio__workspace\s*\{[^}]*background:\s*var\(--canvas\)/);
+  assert.match(css, /\.hackathon-tree__event\[open\]\s*>\s*summary::before/);
   assert.match(css, /\.pg-stage\s*\{[^}]*background:\s*var\(--canvas\)/);
   assert.match(frame, /min-height:/);
   assert.match(frame, /width:\s*100%/);
   assert.match(frame, /border:\s*0/);
   assert.match(frame, /height:\s*calc\(100vh/);
-  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.playground-sidebar\s*\{[^}]*overflow-x:\s*auto/);
-  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.playground-tabs\s*\{[^}]*display:\s*flex/);
+  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.hackathon-studio\s*\{[^}]*display:\s*block/);
+  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.hackathon-studio__sidebar\s*\{[^}]*width:\s*100%/);
   assert.match(player, /width:\s*min\(320px,\s*100%\)/);
   assert.match(player, /height:\s*auto/);
   assert.match(player, /aspect-ratio:\s*1\s*\/\s*1/);

@@ -1,0 +1,21 @@
+---
+const { target } = Astro.props as { target: string };
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Project로 이동</title>
+    <script is:inline define:vars={{ target }}>
+      const destination = new URL(target, window.location.origin);
+      destination.search = window.location.search;
+      if (window.location.hash) destination.hash = window.location.hash;
+      window.location.replace(destination.href);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0;url=${target}`} /></noscript>
+  </head>
+  <body>
+    <a href={target}>Project로 이동</a>
+  </body>
+</html>
