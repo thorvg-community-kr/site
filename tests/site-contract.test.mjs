@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
+import { collectCommunityContributors } from '../src/lib/contributors.js';
 import { hasAssignmentTag, sortPostTags } from '../src/lib/post-sections.js';
+import {
+  extractDiscussionAuthors,
+  extractSiteIssueAssignees,
+} from '../scripts/sync-site-contributors.mjs';
 
 const pages = {
   home: 'index.html',
@@ -170,12 +175,73 @@ test('home page renders Blender DevTalk-style intro and two-column Category and 
   assert.match(html, /class="devtalk-grid"/);
   assert.match(html, /<h2 id="home-categories-title">Category<\/h2>/);
   assert.match(html, /<h2 id="home-latest-title">Latest<\/h2>/);
+  assert.match(html, /<h2 id="home-contributors-title">Contributors<\/h2>/);
   assert.match(html, /id="home-categories"/);
   assert.match(html, /id="home-latest"/);
+  assert.match(html, /id="home-contributors"/);
   assert.match(html, /글 작성 안내/);
   assert.match(html, /<h1\b[^>]*class="sr-only"[^>]*>ThorVG Korea Community<\/h1>/);
   assert.doesNotMatch(html, /Updated Wiki|Updated Blog|Updated Issues/);
   assert.doesNotMatch(html, /wiki-pillar-grid|ecosystem-grid|masthead/);
+});
+
+test('home page renders deduplicated site contributors from Wiki, Blog, Discussions, and site issue assignees', async () => {
+  assert.deepEqual(
+    collectCommunityContributors({
+      wikiAuthors: ['Nor-s', '@nor-s'],
+      blogAuthors: ['github-id', 'alpakaDurumi', 'invalid handle'],
+      discussionAuthors: ['alpakaDurumi', 'J-unStiN'],
+      siteIssueAssignees: ['leedonggyu1848', 'lookuss', 'Nor-s'],
+    }),
+    ['Nor-s', 'alpakaDurumi', 'J-unStiN', 'leedonggyu1848', 'lookuss']
+  );
+
+  assert.deepEqual(
+    extractSiteIssueAssignees([
+      { assignees: [{ login: 'lookuss' }, { login: 'Nor-s' }] },
+      { pull_request: {}, assignees: [{ login: 'pr-only-user' }] },
+      { assignees: [{ login: 'nor-s' }, { login: 'leedonggyu1848' }] },
+    ]),
+    ['leedonggyu1848', 'lookuss', 'Nor-s']
+  );
+  assert.deepEqual(
+    extractDiscussionAuthors([
+      { author: { login: 'Nor-s' } },
+      { author: { login: 'alpakaDurumi' } },
+      { author: { login: 'nor-s' } },
+      { author: null },
+    ]),
+    ['alpakaDurumi', 'Nor-s']
+  );
+
+  const [html, source, workflow] = await Promise.all([
+    readPage(pages.home),
+    readSource('src/pages/index.astro'),
+    readSource('.github/workflows/deploy.yml'),
+  ]);
+  const avatars = html.match(/<a\b(?=[^>]*\bclass="contributor-avatar")[^>]*>/g) ?? [];
+
+  assert.doesNotMatch(source, /core-contributions\.json/, 'home contributors must not depend on OSSCA archive snapshot');
+  assert.match(source, /site-contributors\.json/);
+  assert.match(workflow, /node scripts\/sync-site-contributors\.mjs/);
+  assert.ok(avatars.length >= 21, `expected at least 21 site contributors, got ${avatars.length}`);
+  assert.ok(
+    html.includes('href="https://github.com/Nor-s"'),
+    'home contributors must link to wiki/blog author Nor-s'
+  );
+  assert.ok(
+    html.includes('href="https://github.com/leedonggyu1848"'),
+    'home contributors must link to site issue assignees such as leedonggyu1848'
+  );
+  assert.ok(
+    html.includes('href="https://github.com/lookuss"'),
+    'home contributors must link to site issue assignees such as lookuss'
+  );
+  for (const link of avatars) {
+    assert.match(link, /\baria-label="@[^"]+ GitHub 프로필 \(새 창\)"/);
+    assert.match(link, /\btarget="_blank"/);
+    assert.match(link, /\brel="noopener noreferrer"/);
+  }
 });
 
 test('home page includes the newest synchronised issue rows inside Latest', async () => {

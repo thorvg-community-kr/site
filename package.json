@@ -15,6 +15,7 @@
     "check": "astro check",
     "thumbnails": "node scripts/render-tmath-posters.mjs && node scripts/optimize-card-thumbnails.mjs",
     "sync:contributions": "node scripts/sync-contributions.mjs",
+    "sync:contributors": "node scripts/sync-site-contributors.mjs",
     "sync:discussions": "node scripts/sync-discussions.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"
   },

@@ -1,8 +1,8 @@
 export const WIKI_SECTIONS = [
   {
     key: 'engine',
-    label: '엔진 아키텍처',
-    enLabel: 'Architecture',
+    label: 'Engine Overview',
+    enLabel: 'Engine Overview',
     description: 'Paint 트리, RenderMethod 계약, 리테인드 렌더링 구조',
   },
   {

@@ -59,6 +59,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Sync site contributors
+        run: node scripts/sync-site-contributors.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5

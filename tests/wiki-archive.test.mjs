@@ -107,7 +107,7 @@ test('wiki index renders Obsidian/Quartz MOC with all 16 Nor-s docs and Explorer
   assert.match(html, /id="wiki-search"/);
   assert.match(html, /data-wiki-sidebar-search/);
 
-  for (const section of ['엔진 아키텍처', 'CPU 엔진', '이슈 분석 사례', '개발 가이드 &amp; 참고']) {
+  for (const section of ['Engine Overview', 'CPU 엔진', '이슈 분석 사례', '개발 가이드 &amp; 참고']) {
     assert.ok(html.includes(section), `wiki index must include section ${section}`);
   }
   for (const subgroup of ['파이프라인', '렌더링 요소']) {
