@@ -3,30 +3,36 @@ const base = import.meta.env.BASE_URL;
 const { active } = Astro.props as { active?: string };
 const links = [
   { key: 'home', label: 'Home', href: base },
-  { key: 'issues', label: 'Issues', href: base + 'issues' },
+  { key: 'wiki', label: 'Wiki', href: base + 'wiki/' },
   { key: 'blog', label: 'Blog', href: base + 'blog' },
-  { key: 'schedule', label: 'Schedule', href: base + 'schedule' },
-  { key: 'assignments', label: 'Assignments', href: base + 'assignments' },
+  { key: 'issues', label: 'Issues', href: base + 'issues' },
   { key: 'project', label: 'Project', href: base + 'project/' },
+  { key: 'archive', label: 'Archive', href: base + 'archive/' },
 ];
 ---
 <header class="nav">
   <div class="container">
-    <a class="nav__brand" href={base} aria-label="ThorVG OSSCA 2026 홈">
-      <span class="nav__mark" aria-hidden="true">
-        <img src={base + 'favicon.svg'} alt="" width="24" height="24" />
-      </span>
-      <span>ThorVG <span aria-hidden="true">×</span> OSSCA 2026</span>
+    <a class="nav__brand" href={base} aria-label="ThorVG Korea Community 홈">
+      <img class="org-logo nav__logo" src={base + 'org-logo.svg'} alt="" width="20" height="22" aria-hidden="true" />
+      <span class="nav__brand-name">Korea Community</span>
     </a>
     <nav class="nav__links" aria-label="주요 메뉴">
       {links.map((l) => (
         <a
           href={l.href}
+          data-label={l.label}
           aria-current={active === l.key ? 'page' : undefined}
         >
           {l.label}
         </a>
       ))}
+      <a
+        class="nav__external"
+        href="https://www.thorvg.org/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="ThorVG 공식 사이트 (새 창)"
+      >ThorVG<span class="nav__ext-mark" aria-hidden="true">↗</span></a>
     </nav>
     <div class="nav__actions nav__cta">
       <label class="theme-toggle" for="theme-toggle">
@@ -35,10 +41,10 @@ const links = [
       </label>
       <a
         class="btn btn--secondary nav__github"
-        href="https://github.com/OSSCA-thorvg/site"
+        href="https://github.com/thorvg-community-kr/site"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="OSSCA ThorVG 사이트 GitHub 새 창"
+        aria-label="ThorVG Korea Community GitHub 새 창"
       >GitHub</a>
     </div>
   </div>
@@ -63,6 +69,7 @@ const links = [
         syncThemeColor();
 
         try {
+          localStorage.setItem('tvg-community-theme', theme);
           localStorage.setItem('ossca-thorvg-theme', theme);
         } catch {}
       });

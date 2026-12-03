@@ -4,12 +4,12 @@ import { readFile } from 'node:fs/promises';
 
 const readSource = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('home feature list uses the synchronised issue source', async () => {
+test('home Latest column uses the synchronised issue source', async () => {
   const source = await readSource('src/pages/index.astro');
 
   assert.match(source, /live-issues\.json/);
   assert.match(source, /const featuredIssues = liveIssues\.issues\.slice\(0, 4\)/);
-  assert.match(source, />최근 업데이트 이슈<\/h2>/);
-  assert.match(source, /href=\{issueUrl\(issue\)\}/);
+  assert.match(source, /id="home-latest"/);
+  assert.match(source, /https:\/\/github\.com\/\$\{issue\.repo\}\/issues\/\$\{issue\.number\}/);
   assert.doesNotMatch(source, /샘플 \$\{issue\.number\}/);
 });

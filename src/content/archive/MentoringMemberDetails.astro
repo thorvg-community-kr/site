@@ -1,0 +1,128 @@
+---
+interface Props {
+  name: string;
+  embedded?: boolean;
+}
+
+const { name, embedded = false } = Astro.props;
+---
+
+<details class:list={['mentoring-member', { 'is-embedded': embedded }]}>
+  <summary class="mentoring-member__summary">
+    <svg class="mentoring-member__chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <span class="mentoring-member__title">{name}</span>
+  </summary>
+  <div class="mentoring-member__body">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .mentoring-member {
+    width: 100%;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .mentoring-member:last-of-type {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .mentoring-member.is-embedded {
+    border: 0;
+  }
+
+  .mentoring-member__summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 9px 6px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background-color var(--dur-micro) var(--ease-out);
+  }
+
+  .mentoring-member__summary::marker { content: ''; }
+  .mentoring-member__summary::-webkit-details-marker { display: none; }
+
+  .mentoring-member__summary:hover {
+    background: var(--surface-1);
+  }
+
+  .mentoring-member__summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+    border-radius: var(--radius-xs);
+  }
+
+  .mentoring-member__chevron {
+    flex: none;
+    color: var(--ink-subtle);
+    transform: rotate(0deg);
+    transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+  }
+
+  .mentoring-member__summary:hover .mentoring-member__chevron,
+  .mentoring-member[open] > .mentoring-member__summary .mentoring-member__chevron {
+    color: var(--ink);
+  }
+
+  .mentoring-member[open] > .mentoring-member__summary .mentoring-member__chevron {
+    transform: rotate(90deg);
+  }
+
+  .mentoring-member__title {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .mentoring-member.is-embedded > .mentoring-member__summary {
+    display: inline-flex;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 0;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .mentoring-member.is-embedded > .mentoring-member__summary:hover {
+    background: transparent;
+  }
+
+  .mentoring-member__body {
+    margin: 2px 0 18px 12px;
+    padding: 4px 4px 2px 16px;
+    border-left: 1px solid var(--hairline-strong);
+  }
+
+  .mentoring-member.is-embedded > .mentoring-member__body {
+    margin: 2px 0 12px 6px;
+    padding: 2px 0 2px 12px;
+  }
+
+  .mentoring-member__body > :global(:first-child) { margin-top: 0; }
+  .mentoring-member__body > :global(:last-child) { margin-bottom: 0; }
+
+  @media (max-width: 520px) {
+    .mentoring-member:not(.is-embedded) > .mentoring-member__body {
+      margin-left: 8px;
+      padding-left: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mentoring-member__summary,
+    .mentoring-member__chevron {
+      transition: none;
+    }
+  }
+</style>

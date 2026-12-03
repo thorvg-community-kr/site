@@ -1,10 +1,20 @@
-# OSSCA × ThorVG
+# ThorVG Korea Community
 
-OSSCA 2026 ThorVG 멘티를 위한 정보 허브입니다. 
+ThorVG 대한민국 개발자 커뮤니티 (`ThorVG Korea Community`)의 공식 웹사이트입니다.
 
-이슈를 찾고, 학습 기록을 공유하며, 브라우저 실습 도구와 공식 일정을 한곳에서 확인할 수 있습니다.
+벡터 그래픽스 엔진 **ThorVG**의 내부 구조를 정리한 **기술 위키**, 커뮤니티 **블로그**, 오픈소스 기여 **이슈**, 브라우저 **프로젝트/실습** 공간, 그리고 **OSSCA 2026 아카이브**를 제공합니다.
 
 Astro로 빌드해 GitHub Pages에 정적 배포합니다.
+
+## 주요 섹션
+
+- **`/` (Home)**: 커뮤니티 소개, 주제별 기술 위키 바로가기, 최신 블로그 글과 ThorVG 오픈소스 이슈를 한눈에 확인합니다.
+- **`/wiki/` (Wiki)**: ThorVG 엔진 아키텍처, CPU 렌더링 파이프라인(Update/Prepare · Draw/Raster · Compositing · Sync/End), 렌더링 요소(Shape · Text · Picture · Fill · Mask · Clipping · Viewport · Blending), 이슈 분석 사례, 개발 도구와 참고 문서를 주제별 트리로 제공합니다.
+- **`/blog/` (Blog)**: GitHub Discussions(`Blog` 카테고리)와 저장소 글로 운영되는 커뮤니티 기술 블로그입니다.
+- **`/issues/` (Issues)**: `thorvg` 조직의 공개 이슈 탐색과 `thorvg/thorvg` AI 이슈 리뷰를 제공합니다.
+- **`/project/` (Project)**: LottiePlayer, ThorVG Viewer, WebCanvas 등 브라우저 실습 도구와 해커톤·게임잼 출품작을 실행할 수 있습니다.
+- **`/archive/` (Archive)**: 지난 OSSCA 2026 프로그램의 과제 기록, 공식 일정, Core 멘토링 운영 기록을 보관합니다.
+- **`/thorvg/` (ThorVG 자료)**: 공식 문서, DeepWiki, 그리고 ThorVG vs Airbnb `lottie-web` 픽셀 Diff 비교 도구를 제공합니다.
 
 ## 실행
 
@@ -27,46 +37,9 @@ npm run preview   # 마지막 build 결과 확인
 
 ## 블로그 글 쓰기
 
+- [GitHub Discussions / Blog](https://github.com/thorvg-community-kr/site/discussions/categories/blog)에서 자유롭게 글을 작성할 수 있습니다.
+- 또는 저장소를 클론해 `src/content/blog/` 아래에 `.md` / `.mdx` 파일을 추가하면 인터랙티브한 기술 블로그 글을 작성할 수 있습니다.
+- 기술 위키 문서는 `src/content/wiki/`에서 관리합니다.
 
-- [Disscussion/Blog](https://github.com/OSSCA-thorvg/site/discussions/categories/blog) 를 참고하세요. 
-- 또는, Blog 를 Clone 하고 .mdx 를 자유롭게 구성하면, 인터렉티브한 블로그 글을 작성할 수 있습니다. 
-    - ThorVG Wasm 추가 
-    - ThorVG WebCanvas 활용 
-    
 > [!IMPORTANT]
-> 추가로 H1 요소를 제일 앞에 두고 넘버링 1, 2, (1), (2) 를 사용하면 글을 시리즈로 묶을 수 있습니다. (실제 사이트 렌더링시 목록 생성)
-> ex) `# 공지 1`
-
-
-## 시리즈와 하위 시리즈
-
-Discussion과 로컬 Markdown/MDX 모두 **본문 첫 H1** 한 줄로 분류합니다.
-Discussion 제목이나 frontmatter의 `title`은 실제 글 제목으로 사용합니다.
-
-```md
-# Core2026 - 1
-```
-
-기존 `시리즈 이름 - 번호`, `시리즈 이름 (번호)`, `시리즈 이름 번호` 규칙을 그대로
-사용합니다. 하위 그룹은 이름 사이에 `>`만 추가하면 됩니다.
-
-```md
-# Core2026 > 이슈 처리 사례 - 6
-# Core2026 > Engine - 7
-# Core2026 > Engine > Cpu Engine > Pipeline - 8
-# Core2026 > Engine > Cpu Engine - 12
-```
-
-위 네 줄은 **각각 다른 글의 첫 H1 예시**입니다. 여러 줄을 한 글에 넣는 방식이 아닙니다.
-그룹을 만들기 위한 별도 글이나 설정 파일은 필요 없습니다. 경로에 쓰인 그룹은 자동으로
-만들어지고, 해당 그룹에 직접 속한 글과 하위 그룹을 함께 표시합니다.
-
-- 마지막 번호는 글의 정렬 순서입니다. 하위 그룹 안에서 번호를 새로 시작해도 됩니다.
-- 같은 부모 아래에서는 글 번호순으로 정렬하고, 그룹은 그 안의 가장 작은 번호 위치에
-  놓습니다. 상위 목록의 순서도 유지하려면 기존 번호를 그대로 사용하세요.
-- 같은 이름의 그룹도 부모 경로가 다르면 별개입니다. 대소문자와 여분의 공백은 구분하지 않습니다.
-- 구분자는 `>`입니다. `Draw/Raster`처럼 `/`가 포함된 이름은 하나의 그룹 이름입니다.
-- 첫 H1 대신 독립된 굵은 줄(`**Core2026 > Engine - 7**`)도 지원합니다.
-- 분류용 첫 제목은 사이트 본문과 목차에서 숨기고, 사이드바에서 트리로 표시합니다.
-  읽는 글의 상위 그룹은 자동으로 펼쳐집니다.
-- Discussion에서는 일반 Markdown 제목으로 보입니다. 사이트 동기화 후 트리 분류에 반영됩니다.
+> 블로그 글의 본문 첫 H1에 넘버링(`# 시리즈 1`, `# 시리즈 - 1`, `# 시리즈 (1)`)을 사용하면 여러 글을 시리즈로 묶을 수 있으며, `>` 구분자로 하위 시리즈 트리를 구성할 수 있습니다.

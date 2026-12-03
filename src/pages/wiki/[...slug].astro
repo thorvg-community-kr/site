@@ -1,0 +1,187 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import WikiSidebar from '../../components/WikiSidebar.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+import MermaidDiagrams from '../../components/MermaidDiagrams.astro';
+import {
+  buildWikiGraph,
+  buildWikiTree,
+  flattenWikiOrder,
+  getWikiBreadcrumbs,
+  getWikiNeighbors,
+} from '../../lib/wiki.js';
+import { deriveSummary } from '../../lib/summary.js';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('wiki', ({ data }) => !data.draft);
+  const docs = entries.map((entry) => ({
+    id: entry.id,
+    wikiSlug: entry.data.wikiSlug,
+    title: entry.data.title,
+    section: entry.data.section,
+    group: entry.data.group,
+    order: entry.data.order,
+    summary: entry.data.summary || deriveSummary(entry.body ?? ''),
+    tags: entry.data.tags,
+    github: entry.data.github,
+    date: entry.data.date,
+    body: entry.body ?? '',
+  }));
+  const tree = buildWikiTree(docs);
+  const ordered = flattenWikiOrder(tree);
+  const graph = buildWikiGraph(docs);
+
+  return entries.map((entry) => ({
+    params: { slug: entry.data.wikiSlug },
+    props: {
+      entry,
+      tree,
+      graph,
+      totalCount: docs.length,
+      neighbors: getWikiNeighbors(ordered, entry.data.wikiSlug),
+    },
+  }));
+}
+
+const { entry, tree, graph, totalCount, neighbors } = Astro.props;
+const { Content, headings } = await render(entry);
+const base = import.meta.env.BASE_URL;
+const breadcrumbs = getWikiBreadcrumbs(entry.data);
+const hasToc = headings.some((heading) => heading.depth === 2 || heading.depth === 3);
+const backlinks = graph.backlinks[entry.data.wikiSlug] ?? [];
+const outgoing = graph.outgoing[entry.data.wikiSlug] ?? [];
+const description = entry.data.summary || deriveSummary(entry.body ?? '');
+const fmt = (date: Date) =>
+  date.toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+---
+<Base title={`${entry.data.title} · Wiki`} description={description} active="wiki">
+  <section class="section section--wiki-shell">
+    <div class="wiki-quartz wiki-quartz--article">
+      <WikiSidebar tree={tree} totalCount={totalCount} currentSlug={entry.data.wikiSlug} />
+
+      <div class="wiki-quartz__main">
+        <nav class="wiki-breadcrumb" aria-label="위키 경로">
+          <a href={base + 'wiki/'}>Wiki</a>
+          {breadcrumbs.slice(1).map((crumb) => (
+            <>
+              <span class="wiki-breadcrumb__sep" aria-hidden="true">/</span>
+              <span>{crumb}</span>
+            </>
+          ))}
+        </nav>
+
+        <header class="article-head wiki-article-head">
+          <h1 class="page-title article-head__title" id="article-title">{entry.data.title}</h1>
+          <div class="article-head__meta">
+            <a
+              class="post-card__author"
+              href={`https://github.com/${entry.data.github}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`@${entry.data.github} GitHub 프로필 (새 창)`}
+            >
+              <img
+                class="author-avatar"
+                src={`https://github.com/${entry.data.github}.png?size=80`}
+                alt=""
+                width="32"
+                height="32"
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+              />
+              <span class="post-card__author-copy">
+                <span class="post-card__author-name">@{entry.data.github}</span>
+              </span>
+            </a>
+            <time datetime={entry.data.date.toISOString()}>{fmt(entry.data.date)}</time>
+          </div>
+          {entry.data.tags.length > 0 && (
+            <ul class="article-head__tags" aria-label="태그">
+              {entry.data.tags.map((tag) => <li><span class="chip">#{tag}</span></li>)}
+            </ul>
+          )}
+        </header>
+
+        <article class="prose" aria-labelledby="article-title">
+          <Content />
+        </article>
+
+        {(backlinks.length > 0 || outgoing.length > 0) && (
+          <section class="wiki-backlinks" aria-label="연결된 위키 문서">
+            {backlinks.length > 0 && (
+              <div class="wiki-backlinks__group">
+                <h2 class="wiki-backlinks__title">역링크</h2>
+                <ul class="wiki-backlinks__list">
+                  {backlinks.map((ref) => (
+                    <li>
+                      <a href={`${base}wiki/${ref.slug}/`}>{ref.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {outgoing.length > 0 && (
+              <div class="wiki-backlinks__group">
+                <h2 class="wiki-backlinks__title">참조 문서</h2>
+                <ul class="wiki-backlinks__list">
+                  {outgoing.map((ref) => (
+                    <li>
+                      <a href={`${base}wiki/${ref.slug}/`}>{ref.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        {(neighbors.prev || neighbors.next) && (
+          <nav class="wiki-pager" aria-label="이전 및 다음 위키 문서">
+            {neighbors.prev ? (
+              <a class="wiki-pager__link wiki-pager__link--prev" href={base + 'wiki/' + neighbors.prev.wikiSlug + '/'}>
+                <span class="wiki-pager__dir">← 이전 문서</span>
+                <span class="wiki-pager__title">{neighbors.prev.title}</span>
+              </a>
+            ) : <span />}
+            {neighbors.next ? (
+              <a class="wiki-pager__link wiki-pager__link--next" href={base + 'wiki/' + neighbors.next.wikiSlug + '/'}>
+                <span class="wiki-pager__dir">다음 문서 →</span>
+                <span class="wiki-pager__title">{neighbors.next.title}</span>
+              </a>
+            ) : <span />}
+          </nav>
+        )}
+      </div>
+
+      <aside class="wiki-quartz__rail" aria-label="목차 및 역링크">
+        {hasToc && (
+          <div class="wiki-quartz__toc">
+            <TableOfContents headings={headings} />
+          </div>
+        )}
+
+        {backlinks.length > 0 && (
+          <nav class="wiki-rail-block" aria-label="이 문서를 참조하는 문서">
+            <h2 class="wiki-rail-block__title">Backlinks</h2>
+            <ul class="wiki-rail-block__list">
+              {backlinks.map((ref) => (
+                <li>
+                  <a href={`${base}wiki/${ref.slug}/`}>{ref.title}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </aside>
+    </div>
+  </section>
+
+  <MermaidDiagrams />
+</Base>

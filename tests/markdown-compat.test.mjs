@@ -29,17 +29,26 @@ test('Mermaid fences stay identifiable for lazy browser rendering', async () => 
   assert.match(result.code.replace(/<[^>]*>/g, ''), /graph TD/);
 });
 
-test('Markdown images render as responsive figures instead of MDX-only placeholders', async () => {
+test('Markdown images render as responsive figures for both blog and wiki paths', async () => {
   const processor = await createMarkdownProcessor({
     remarkPlugins: [[remarkLottieImages, { base: '/' }]],
   });
-  const result = await processor.render('![렌더링 결과](image.png)', {
+  const blogResult = await processor.render('![렌더링 결과](image.png)', {
     fileURL: new URL('../src/content/blog/fixture.md', import.meta.url),
   });
+  const wikiResult = await processor.render('![위키 그림](./IMAGE/sample.png)', {
+    fileURL: new URL('../src/content/wiki/thorvg/fixture.mdx', import.meta.url),
+  });
+  const wikiTableResult = await processor.render('| A | B |\n| --- | --- |\n| ![표 이미지](./CPP/images/asset-09.webp) | ![](./CPP/images/asset-10.webp) |', {
+    fileURL: new URL('../src/content/wiki/thorvg/03-CPP.mdx', import.meta.url),
+  });
 
-  assert.match(result.code, /<figure class="media-figure">/);
-  assert.match(result.code, /<img src="\/blog-assets\/image\.png" alt="렌더링 결과" loading="lazy" decoding="async">/);
-  assert.match(result.code, /<figcaption>렌더링 결과<\/figcaption>/);
+  assert.match(blogResult.code, /<figure class="media-figure">/);
+  assert.match(blogResult.code, /<img src="\/blog-assets\/image\.png" alt="렌더링 결과" loading="lazy" decoding="async">/);
+  assert.match(blogResult.code, /<figcaption>렌더링 결과<\/figcaption>/);
+  assert.match(wikiResult.code, /<img src="\/wiki-assets\/thorvg\/IMAGE\/sample\.png" alt="위키 그림" loading="lazy" decoding="async">/);
+  assert.match(wikiTableResult.code, /<img src="\/wiki-assets\/thorvg\/CPP\/images\/asset-09\.webp" alt="표 이미지" loading="lazy" decoding="async">/);
+  assert.match(wikiTableResult.code, /<img src="\/wiki-assets\/thorvg\/CPP\/images\/asset-10\.webp" alt="" loading="lazy" decoding="async">/);
 });
 
 test('standalone GitHub attachment and video-extension URLs render as players', async () => {
@@ -139,7 +148,7 @@ test('Astro config and blog detail enable GitHub Alerts and Mermaid rendering', 
   assert.ok(packageJson.dependencies?.['remark-github-blockquote-alert']);
   assert.match(config, /import \{ remarkAlert \} from 'remark-github-blockquote-alert'/);
   assert.match(config, /remarkPlugins:\s*\[remarkAlert,\s*\[remarkLottieImages,\s*\{ base \}\],\s*remarkGithubVideos,\s*remarkSeriesHeading\]/);
-  assert.match(config, /\[rehypeHeadingAnchors,\s*\{ contentPath: 'src\/content\/blog\/' \}\]/);
+  assert.match(config, /\[rehypeHeadingAnchors,\s*\{ contentPath: 'src\/content\/' \}\]/);
   assert.match(css, /\.prose video/);
   assert.match(css, /\.prose \.heading-anchor/);
   assert.match(detail, /<MermaidDiagrams \/>/);

@@ -1,0 +1,29 @@
+---
+import { getCollection } from 'astro:content';
+import ProjectRedirect from '../../../components/ProjectRedirect.astro';
+
+export async function getStaticPaths() {
+  const wikiEntries = await getCollection('wiki', ({ data }) => !data.draft && Boolean(data.legacySlug));
+  const wikiRedirects = wikiEntries.map((entry) => ({
+    params: { slug: entry.data.legacySlug!.replace(/^mentoring\//i, '') },
+    props: {
+      target: `wiki/${entry.data.wikiSlug}/`,
+      label: `${entry.data.title} 위키 문서로 이동`,
+    },
+  }));
+
+  return [
+    ...wikiRedirects,
+    {
+      params: { slug: '01-dashboard' },
+      props: {
+        target: 'archive/#core-mentoring',
+        label: 'OSSCA 2026 Core 멘토링으로 이동',
+      },
+    },
+  ];
+}
+
+const { target, label } = Astro.props as { target: string; label: string };
+---
+<ProjectRedirect target={import.meta.env.BASE_URL + target} label={label} />

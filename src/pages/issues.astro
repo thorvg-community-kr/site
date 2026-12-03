@@ -40,14 +40,12 @@ const issueUrl = (row: Record<string, string>) =>
 <Base title="이슈" active="issues">
   <section class="section">
     <div class="container">
-      <p class="eyebrow">기여 이슈</p>
       <div class="issue-heading">
-        <h1 class="page-title">ThorVG 이슈 찾기</h1>
+        <h1 class="sr-only">ThorVG 이슈 찾기</h1>
         <label class="issue-search"><span class="sr-only">이슈 검색</span>
           <input class="search" id="issue-search" type="search" placeholder="이슈 검색" aria-controls="issue-list" autocomplete="off" />
         </label>
       </div>
-      <p class="lede">기여할 이슈를 찾아보세요.<span id="issue-ai-note" hidden> ThorVG/ThorVG에 난이도가 표시된 항목은 GPT 5.6 Sol ultra가 리뷰한 글을 볼 수 있습니다.</span></p>
       <nav class="issue-categories" aria-label="프로젝트 카테고리">
         <span class="issue-categories__label">프로젝트</span>
         <button class="issue-category is-selected" type="button" data-project="" aria-pressed="true">전체</button>
@@ -150,7 +148,6 @@ const issueUrl = (row: Record<string, string>) =>
       const list = document.getElementById('issue-list');
       const rows = Array.from(document.querySelectorAll('#issue-list .issue-row'));
       const sortBar = document.getElementById('issue-sort');
-      const aiNote = document.getElementById('issue-ai-note');
       const pagination = document.getElementById('issue-pagination');
       const previous = pagination?.querySelector('[data-page-previous]');
       const next = pagination?.querySelector('[data-page-next]');
@@ -329,7 +326,6 @@ const issueUrl = (row: Record<string, string>) =>
         let shown = 0;
         const matchingRows = new Set();
 
-        aiNote.hidden = !thorvgMode;
         applyLinkMode(thorvgMode);
         applySort(thorvgMode);
 

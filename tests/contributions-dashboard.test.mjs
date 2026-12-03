@@ -89,14 +89,16 @@ test('hardcoded assignment authors cover the public ThorVG project family', asyn
   }
 });
 
-test('dashboard supports repository scopes and Home uses all repositories', async () => {
-  const [home, dashboard] = await Promise.all([
+test('dashboard supports repository scopes and Archive uses all repositories', async () => {
+  const [archive, home, dashboard] = await Promise.all([
+    readSource('src/pages/archive/index.astro'),
     readSource('src/pages/index.astro'),
     readSource('src/components/CoreProgressDashboard.astro'),
   ]);
 
-  assert.match(home, /import CoreProgressDashboard from ['"]\.\.\/components\/CoreProgressDashboard\.astro['"]/);
-  assert.match(home, /<CoreProgressDashboard scope="all" headingLevel="h2"\s*\/>/);
+  assert.match(archive, /import CoreProgressDashboard from ['"]\.\.\/\.\.\/components\/CoreProgressDashboard\.astro['"]/);
+  assert.match(archive, /<CoreProgressDashboard[\s\S]*?scope="all"[\s\S]*?headingLevel="h2"[\s\S]*?\/>/);
+  assert.doesNotMatch(home, /CoreProgressDashboard/);
   assert.match(dashboard, /activity\.repo === coreRepository/);
   assert.match(dashboard, /scope === 'all'/);
   assert.match(dashboard, /repositoryLabel\(item\)/);
@@ -110,9 +112,9 @@ test('dashboard supports repository scopes and Home uses all repositories', asyn
   assert.match(dashboard, /Number\(b\.dataset\.dashboardSortValue\) - Number\(a\.dataset\.dashboardSortValue\)/);
 });
 
-test('Home renders all hardcoded authors in Total order with project toggles', async () => {
+test('Archive renders all hardcoded authors in Total order with project toggles', async () => {
   const [html, dataSource] = await Promise.all([
-    readSource('dist/index.html'),
+    readSource('dist/archive/index.html'),
     readSource('src/data/core-contributions.json'),
   ]);
   const data = JSON.parse(dataSource);

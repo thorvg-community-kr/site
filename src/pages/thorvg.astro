@@ -1,7 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 
-const groups = [
+interface ResourceLink {
+  title: string;
+  url: string;
+  desc: string;
+  internal?: boolean;
+}
+
+const groups: { title: string; links: ResourceLink[] }[] = [
   {
     title: '공식',
     links: [
@@ -46,8 +53,14 @@ const groups = [
         desc: 'ThorVG 코드베이스의 구조와 흐름을 탐색합니다.',
       },
       {
-        title: 'Wiki',
-        url: 'https://github.com/OSSCA-thorvg/site/wiki',
+        title: 'ThorVG 기술 위키',
+        url: import.meta.env.BASE_URL + 'wiki/',
+        desc: 'ThorVG 엔진 아키텍처, CPU 파이프라인, 이슈 분석 사례를 정리한 커뮤니티 위키입니다.',
+        internal: true,
+      },
+      {
+        title: 'GitHub Wiki',
+        url: 'https://github.com/thorvg-community-kr/site/wiki',
         desc: 'ThorVG 와 Vector Graphics 관련 외부 자료를 확인합니다.',
       },
     ],
@@ -72,9 +85,7 @@ const groups = [
 <Base title="ThorVG 자료" active="thorvg">
   <section class="section">
     <div class="container resource-container">
-      <p class="eyebrow">ThorVG</p>
       <h1 class="page-title">ThorVG 자료</h1>
-      <p class="lede">개발과 기여에 필요한 공식 문서와 도구를 모았습니다.</p>
 
       <div class="resource-groups">
         {groups.map((group) => (
@@ -85,9 +96,9 @@ const groups = [
                 <a
                   class="link-card"
                   href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${link.title} (새 창)`}
+                  target={link.internal ? undefined : '_blank'}
+                  rel={link.internal ? undefined : 'noopener noreferrer'}
+                  aria-label={link.internal ? link.title : `${link.title} (새 창)`}
                 >
                   <span class="link-card__title">{link.title}</span>
                   <span class="link-card__desc">{link.desc}</span>
@@ -106,7 +117,6 @@ const groups = [
 
       <section class="diff-section" id="thorvg-diff" data-sample-src={import.meta.env.BASE_URL + 'lottie/thorvg-sample.json'} hidden aria-labelledby="thorvg-diff-title">
         <div class="diff-section__head">
-          <p class="eyebrow">Renderer comparison</p>
           <h2 class="section-title" id="thorvg-diff-title">Lottie Diff</h2>
         </div>
         <div class="diff-toolbar" aria-label="Lottie Diff controls">
@@ -128,7 +138,7 @@ const groups = [
             <div class="diff-stage" data-diff-surface>
               <lottie-player id="diff-thorvg" loop></lottie-player>
             </div>
-            <p class="diff-color-readout" data-diff-color>RGB — 영역 위에 마우스를 올려보세요</p>
+            <p class="diff-color-readout" data-diff-color>RGB: 영역 위에 마우스를 올려보세요</p>
           </article>
           <article class="diff-panel" data-diff-renderer="airbnb">
             <h3>Airbnb lottie-web (svg)</h3>
@@ -136,7 +146,7 @@ const groups = [
               <canvas id="diff-airbnb-canvas" width="300" height="300"></canvas>
               <div id="diff-airbnb" class="diff-svg-source" aria-hidden="true"></div>
             </div>
-            <p class="diff-color-readout" data-diff-color>RGB — 영역 위에 마우스를 올려보세요</p>
+            <p class="diff-color-readout" data-diff-color>RGB: 영역 위에 마우스를 올려보세요</p>
           </article>
           <article class="diff-panel" data-diff-renderer="pixel-diff">
             <h3>Pixel Diff</h3>
@@ -408,7 +418,7 @@ const groups = [
         const pixel = canvas.getContext('2d')?.getImageData(x, y, 1, 1).data;
         if (pixel) output.textContent = `RGB ${pixel[0]}, ${pixel[1]}, ${pixel[2]}`;
       } catch {
-        output.textContent = 'RGB — 이 렌더러는 픽셀 읽기를 지원하지 않습니다';
+        output.textContent = 'RGB: 이 렌더러는 픽셀 읽기를 지원하지 않습니다';
       }
     };
 
@@ -470,7 +480,7 @@ const groups = [
       surface.addEventListener('mousemove', updateColor);
       surface.addEventListener('mouseleave', (event) => {
         const output = event.currentTarget.closest('.diff-panel')?.querySelector('[data-diff-color]');
-        if (output instanceof HTMLElement) output.textContent = 'RGB — 영역 위에 마우스를 올려보세요';
+        if (output instanceof HTMLElement) output.textContent = 'RGB: 영역 위에 마우스를 올려보세요';
       });
     });
   })();

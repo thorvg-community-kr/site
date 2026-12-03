@@ -9,19 +9,16 @@ const paginationMarkup = (id, pageSize) => new RegExp(
   `<nav\\b(?=[^>]*\\bid="${id}")(?=[^>]*\\bclass="pagination")(?=[^>]*\\bdata-page-size="${pageSize}")[^>]*>`,
 );
 
-test('blog and assignments share twelve-item pagination', async () => {
-  const [blog, assignments, source] = await Promise.all([
+test('blog listing uses twelve-item pagination with URL state and accessible status', async () => {
+  const [blog, source] = await Promise.all([
     readPage('blog/index.html'),
-    readPage('assignments/index.html'),
     readSource('src/components/PostListing.astro'),
   ]);
 
-  for (const page of [blog, assignments]) {
-    assert.match(page, paginationMarkup('post-pagination', 12));
-    assert.match(page, /data-page-previous/);
-    assert.match(page, /data-page-next/);
-    assert.match(page, /data-page-status[^>]*role="status"[^>]*aria-live="polite"/);
-  }
+  assert.match(blog, paginationMarkup('post-pagination', 12));
+  assert.match(blog, /data-page-previous/);
+  assert.match(blog, /data-page-next/);
+  assert.match(blog, /data-page-status[^>]*role="status"[^>]*aria-live="polite"/);
 
   assert.match(source, /const PAGE_SIZE = 12/);
   assert.match(source, /searchParams\.set\('page', String\(currentPage\)\)/);

@@ -6,11 +6,11 @@ import { hasAssignmentTag, sortPostTags } from '../src/lib/post-sections.js';
 
 const pages = {
   home: 'index.html',
+  wiki: 'wiki/index.html',
   issues: 'issues/index.html',
   blog: 'blog/index.html',
-  assignments: 'assignments/index.html',
+  archive: 'archive/index.html',
   projects: 'project/index.html',
-  schedule: 'schedule/index.html',
 };
 
 const readPage = (path) =>
@@ -60,7 +60,7 @@ test('home page defaults the shared shell to the light theme', async () => {
   );
 });
 
-test('home page navigation keeps English labels and links ThorVG below the dashboard instead', async () => {
+test('home page navigation exposes community sections and links ThorVG resources below the activity grid', async () => {
   const [html, source] = await Promise.all([
     readPage(pages.home),
     readSource('src/components/Nav.astro'),
@@ -69,11 +69,14 @@ test('home page navigation keeps English labels and links ThorVG below the dashb
 
   assert.ok(navigation, 'home page must contain the primary navigation');
 
-  for (const label of ['Home', 'Issues', 'Blog', 'Schedule', 'Assignments']) {
+  for (const label of ['Home', 'Wiki', 'Blog', 'Issues', 'Project', 'Archive']) {
     assert.ok(navigation.includes(`>${label}</a>`), `home page navigation must contain ${label}`);
   }
-  assert.doesNotMatch(navigation, />ThorVG<\/a>/);
-  assert.doesNotMatch(navigation, />DeepWiki|>Wiki/);
+  assert.match(
+    navigation,
+    />Archive<\/a>\s*<a\b(?=[^>]*href="https:\/\/www\.thorvg\.org\/")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>ThorVG/
+  );
+  assert.doesNotMatch(navigation, />Schedule<\/a>|>Assignments<\/a>/);
   const projectLink = navigation.match(
     /<a\b(?=[^>]*href="[^"]*project\/")[^>]*>Project<\/a>/
   )?.[0];
@@ -81,10 +84,7 @@ test('home page navigation keeps English labels and links ThorVG below the dashb
   assert.doesNotMatch(projectLink, /aria-label=/);
   assert.ok(!navigation.includes('>Playground</a>'));
   assert.doesNotMatch(source, /nav__label--compact|>실습</);
-  const dashboardIndex = html.indexOf('home-dashboard');
-  const thorvgLinkIndex = html.indexOf(`href="${sitePath('thorvg')}"`);
-  assert.ok(thorvgLinkIndex > -1, 'home page must link to the ThorVG resources page');
-  assert.ok(thorvgLinkIndex > dashboardIndex, 'ThorVG link must sit below the dashboard');
+  assert.ok(html.includes(`href="${sitePath('thorvg')}"`), 'home page must link to the ThorVG resources page');
 });
 
 test('home page marks the home navigation link as current', async () => {
@@ -121,43 +121,46 @@ test('theme persistence stores either explicit selection and treats other values
     readSource('src/components/Nav.astro'),
   ]);
 
-  assert.match(
-    base,
-    /localStorage\.getItem\('ossca-thorvg-theme'\)\s*===\s*'dark'\s*\?\s*'dark'\s*:\s*'light'/
-  );
+  assert.match(base, /localStorage\.getItem\('tvg-community-theme'\)/);
+  assert.match(base, /theme = stored === 'dark' \? 'dark' : 'light'/);
   assert.match(
     navigation,
-    /const theme = toggle\.checked \? 'dark' : 'light';[\s\S]*?localStorage\.setItem\('ossca-thorvg-theme', theme\)/
+    /const theme = toggle\.checked \? 'dark' : 'light';[\s\S]*?localStorage\.setItem\('tvg-community-theme', theme\)/
   );
 });
 
-test('blog, assignments, and issues page eyebrows use Korean interface copy', async () => {
-  const [blog, assignments, issues] = await Promise.all([
+test('main community pages omit filler eyebrows, lede bloat, and em-dashes', async () => {
+  const [home, blog, archive, issues, footer] = await Promise.all([
+    readPage(pages.home),
     readPage(pages.blog),
-    readPage(pages.assignments),
+    readPage(pages.archive),
     readPage(pages.issues),
+    readSource('src/components/Footer.astro'),
   ]);
 
-  assert.match(blog, /<p\b[^>]*class="eyebrow"[^>]*>학습 기록<\/p>/);
-  assert.match(assignments, /<p\b[^>]*class="eyebrow"[^>]*>ThorVG 과제<\/p>/);
-  assert.match(issues, /<p\b[^>]*class="eyebrow"[^>]*>기여 이슈<\/p>/);
-  assert.match(issues, /<p\b[^>]*class="lede"[^>]*>\s*기여할 이슈를 찾아보세요\./);
-  assert.doesNotMatch(blog, /<p\b[^>]*class="eyebrow"[^>]*>Blog<\/p>/);
-  assert.doesNotMatch(issues, /<p\b[^>]*class="eyebrow"[^>]*>ThorVG Issues<\/p>/);
+  for (const [name, html] of [['home', home], ['blog', blog], ['archive', archive], ['issues', issues]]) {
+    assert.doesNotMatch(html, /<p\b[^>]*class="eyebrow"/, `${name} must not render decorative eyebrows`);
+    assert.doesNotMatch(html, /—/, `${name} must not contain em-dashes`);
+  }
+  assert.match(footer, /<p class="footer__tagline">ThorVG 대한민국 개발자 커뮤니티<\/p>/);
 });
 
-test('home page exposes recent issues and learning records', async () => {
+test('home page renders Blender DevTalk-style intro and two-column Category and Latest layout', async () => {
   const html = await readPage(pages.home);
 
-  assert.match(
-    html,
-    /ThorVG는 SVG와 Lottie를 포함한 벡터 그래픽을 직접 구성하고, 다양한 환경에서 렌더링할 수 있는 경량 오픈소스 엔진입니다\.\s*함께 ThorVG에 기여해봅시다!/
-  );
-  assert.ok(html.includes('최근 업데이트 이슈'), 'home page must contain 최근 업데이트 이슈');
-  assert.ok(html.includes('최근 블로그 글'), 'home page must contain 최근 블로그 글');
+  assert.match(html, /class="devtalk-intro"/);
+  assert.match(html, /class="devtalk-grid"/);
+  assert.match(html, /<h2 id="home-categories-title">Category<\/h2>/);
+  assert.match(html, /<h2 id="home-latest-title">Latest<\/h2>/);
+  assert.match(html, /id="home-categories"/);
+  assert.match(html, /id="home-latest"/);
+  assert.match(html, /글 작성 안내/);
+  assert.match(html, /<h1\b[^>]*class="sr-only"[^>]*>ThorVG Korea Community<\/h1>/);
+  assert.doesNotMatch(html, /Updated Wiki|Updated Blog|Updated Issues/);
+  assert.doesNotMatch(html, /wiki-pillar-grid|ecosystem-grid|masthead/);
 });
 
-test('home page uses the newest synchronised issue rows', async () => {
+test('home page includes the newest synchronised issue rows inside Latest', async () => {
   const [html, liveSource] = await Promise.all([
     readPage(pages.home),
     readSource('src/data/live-issues.json'),
@@ -176,18 +179,17 @@ test('home page uses the newest synchronised issue rows', async () => {
   }
 });
 
-test('home issue project labels stay within their grid column', async () => {
+test('home two-column Category and Latest grid stacks cleanly on narrow viewports', async () => {
   const css = await readSource('src/styles/global.css');
-  const issue = css.match(/\.home-issue\s*\{([^}]*)\}/)?.[1];
-  const project = css.match(/\.home-issue__num\s*\{([^}]*)\}/)?.[1];
+  const grid = css.match(/\.devtalk-grid\s*\{([^}]*)\}/)?.[1];
+  const title = css.match(/\.latest-row__title\s*\{([^}]*)\}/)?.[1];
 
-  assert.match(issue, /grid-template-columns:\s*minmax\(0,\s*40%\)\s+minmax\(0,\s*1fr\)/);
-  assert.match(project, /min-width:\s*0/);
-  assert.match(project, /white-space:\s*normal/);
-  assert.match(project, /overflow-wrap:\s*anywhere/);
+  assert.match(grid, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1\.18fr\)/);
+  assert.match(title, /overflow-wrap:\s*anywhere/);
+  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.devtalk-grid\s*\{\s*grid-template-columns:\s*1fr/);
 });
 
-test('home page limits recent posts and orders them newest first', async () => {
+test('home page orders blog board posts newest first', async () => {
   const [html, source] = await Promise.all([
     readPage(pages.home),
     readSource('src/pages/index.astro'),
@@ -197,19 +199,15 @@ test('home page limits recent posts and orders them newest first', async () => {
   ) ?? [];
   const dates = recentPosts.map((post) => Number(post.match(/\bdata-date="([^"]+)"/)?.[1]));
 
-  assert.ok(recentPosts.length <= 3, 'home page must render at most three recent posts');
   assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
-  if (recentPosts.length === 0) {
-    assert.match(html, /아직 공개된 블로그 글이 없습니다\./);
-  }
   assert.match(source, /!hasAssignmentTag\(data\.tags\)/);
-  assert.match(source, /toLocaleDateString\('ko-KR',[\s\S]*?timeZone:\s*'UTC'/);
+  assert.match(source, /getUTCFullYear\(\)/);
 });
 
-test('assignment tags partition Blog and 과제 without duplicating content', async () => {
-  const [blog, assignments, detail] = await Promise.all([
+test('assignment tags partition Blog and unified OSSCA 2026 Archive without duplicating content', async () => {
+  const [blog, archive, detail] = await Promise.all([
     readSource('src/pages/blog/index.astro'),
-    readSource('src/pages/assignments/index.astro'),
+    readSource('src/pages/archive/index.astro'),
     readSource('src/pages/blog/[...slug].astro'),
   ]);
 
@@ -217,25 +215,13 @@ test('assignment tags partition Blog and 과제 without duplicating content', as
   assert.equal(hasAssignmentTag(['과제물']), false);
   assert.deepEqual(sortPostTags(['한글', 'Study 10', 'Study 2', '한글']), ['한글', 'Study 2', 'Study 10']);
   assert.match(blog, /!hasAssignmentTag\(data\.tags\)/);
-  assert.match(assignments, /hasAssignmentTag\(data\.tags\)/);
-  assert.doesNotMatch(assignments, /!hasAssignmentTag\(data\.tags\)/);
+  assert.match(archive, /hasAssignmentTag\(data\.tags\)/);
+  assert.doesNotMatch(archive, /!hasAssignmentTag\(data\.tags\)/);
   assert.match(detail, /const assignment = hasAssignmentTag\(post\.data\.tags\)/);
-  assert.match(detail, /active: 'assignments', href: 'assignments', label: '과제'/);
+  assert.match(detail, /active: 'archive', href: 'archive\/#assignments', label: 'OSSCA 2026'/);
 });
 
-test('과제 page reuses the Blog listing experience and marks its navigation link current', async () => {
-  const html = await readPage(pages.assignments);
-  const navigation = html.match(/<nav\b[^>]*class="nav__links"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
-
-  assert.match(html, /<h1\b[^>]*>과제<\/h1>/);
-  assert.match(html, /id="f-search"/);
-  assert.match(html, /class="blog-categories"/);
-  assert.match(html, /id="post-grid"/);
-  assert.match(html, /\d+개 과제<\/span>/);
-  assert.match(navigation ?? '', /<a\b(?=[^>]*\baria-current="page")[^>]*>Assignments<\/a>/);
-});
-
-test('home dashboard external links name their new-window behavior', async () => {
+test('home external links name their new-window behavior', async () => {
   const [html, source] = await Promise.all([
     readPage(pages.home),
     readSource('src/pages/index.astro'),
@@ -248,11 +234,9 @@ test('home dashboard external links name their new-window behavior', async () =>
   for (const link of authorLinks) {
     assert.match(link, /\baria-label="[^"]*\(새 창\)"/);
   }
-  assert.match(source, /href=\{`https:\/\/github\.com\/\$\{post\.data\.github\}`\}/);
-  assert.match(source, /aria-label=\{`@\$\{post\.data\.github\} GitHub 프로필 \(새 창\)`\}/);
-  const featuredIssue = source.match(/<a\s+class="home-issue"[\s\S]*?data-featured-issue="true"[\s\S]*?>/)?.[0];
-  assert.doesNotMatch(featuredIssue, /aria-label=/);
-  assert.match(source, /<span class="sr-only">\(새 창\)<\/span>/);
+  assert.match(source, /href=\{item\.authorHref\}/);
+  assert.match(source, /aria-label=\{`\$\{item\.author\} GitHub 프로필 \(새 창\)`\}/);
+  assert.match(source, /<span class="sr-only"> \(새 창\)<\/span>/);
 });
 
 test('blog page exposes a search field and category filters', async () => {
@@ -261,35 +245,33 @@ test('blog page exposes a search field and category filters', async () => {
   assert.ok(html.includes('id="f-search"'), 'blog page must contain a search field');
   assert.match(
     html,
-    /<a\b(?=[^>]*\bclass="btn btn--primary blog-write-link")(?=[^>]*\bhref="https:\/\/github\.com\/OSSCA-thorvg\/site\/discussions\/new\?category=blog")(?=[^>]*\btarget="_blank")(?=[^>]*\baria-label="GitHub Discussion에서 새 블로그 글쓰기 \(새 창\)")[^>]*>글쓰기<\/a>/
+    /<a\b(?=[^>]*\bclass="btn btn--primary blog-write-link")(?=[^>]*\bhref="https:\/\/github\.com\/thorvg-community-kr\/site\/discussions\/new\?category=blog")(?=[^>]*\btarget="_blank")(?=[^>]*\baria-label="GitHub Discussion에서 새 블로그 글쓰기 \(새 창\)")[^>]*>글쓰기<\/a>/
   );
   assert.match(html, /class="blog-categories"/);
   assert.match(html, /data-tag=""[^>]*>전체<\/button>/);
   assert.doesNotMatch(html, /id="f-year"/);
 });
 
-test('blog list follows the site theme with borderless editorial entries', async () => {
+test('blog list uses flat hairline-separated feed rows instead of boxed cards', async () => {
   const [html, css] = await Promise.all([
     readPage(pages.blog),
     readSource('src/styles/global.css'),
   ]);
 
-  assert.match(html, /<section\b[^>]*\bclass="section section--blog-shell"/);
-  assert.doesNotMatch(html, /blog-index/);
-  assert.doesNotMatch(css, /\.blog-index\s*\{/);
-  const card = css.match(/\.post-card\s*\{([^}]*)\}/)?.[1];
-  assert.doesNotMatch(card, /background:/);
-  assert.doesNotMatch(card, /border:/);
-  assert.doesNotMatch(card, /padding:/);
+  assert.match(html, /class="post-feed" id="post-grid"/);
+  assert.doesNotMatch(html, /post-card__fallback-mark/);
+  const row = css.match(/\.post-row\s*\{([^}]*)\}/)?.[1];
+  assert.match(row, /background:\s*transparent/);
+  assert.match(row, /border-bottom:\s*1px solid var\(--hairline\)/);
 });
 
-test('blog page derives category buttons and card metadata from published posts', async () => {
+test('blog page derives category buttons and post metadata from published posts', async () => {
   const [html, source] = await Promise.all([
     readPage(pages.blog),
     readSource('src/components/PostListing.astro'),
   ]);
   const categories = html.match(/<nav\b(?=[^>]*\bclass="blog-categories")[^>]*>([\s\S]*?)<\/nav>/)?.[1];
-  const cards = html.match(/<article\b(?=[^>]*\bclass="post-card")[^>]*>/g) ?? [];
+  const cards = html.match(/<article\b(?=[^>]*\bclass="[^"]*\bpost-card\b[^"]*")[^>]*>/g) ?? [];
 
   assert.ok(categories, 'blog page must render category buttons');
   assert.match(categories, /data-tag=""[^>]*>전체<\/button>/);
@@ -333,21 +315,19 @@ test('blog keeps tag filter data as JSON instead of splitting on spaces', async 
   assert.doesNotMatch(source, /dataset\.tags[^\n]*\.split\(' '\)/);
 });
 
-test('blog cards use an image-first editorial hierarchy with whole-card post links', async () => {
+test('blog feed rows use text-first thread layout with non-nested whole-row links', async () => {
   const [html, source] = await Promise.all([
     readPage(pages.blog),
     readSource('src/components/PostListing.astro'),
   ]);
   const cards = html.match(
-    /<article\b(?=[^>]*\bclass="post-card")[^>]*>[\s\S]*?<\/article>/g
+    /<article\b(?=[^>]*\bclass="[^"]*\bpost-card\b[^"]*")[^>]*>[\s\S]*?<\/article>/g
   ) ?? [];
 
-  assert.match(source, /post-card__fallback-mark/);
-  assert.match(source, /class=\{`post-card__media \$\{media \? `post-card__media--\$\{media\.type\}` : 'post-card__media--fallback'\}`\}/);
+  assert.doesNotMatch(source, /post-card__fallback-mark/);
   assert.match(source, /class="post-card__link"/);
 
   for (const card of cards) {
-    assert.match(card, /post-card__media/);
     assert.match(
       card,
       new RegExp(`<a\\b(?=[^>]*\\bclass="post-card__link")(?=[^>]*\\bhref="${escapeRegExp(sitePath('blog/'))}[^"]+")(?=[^>]*\\baria-label="[^"]+")[^>]*><\\/a>`)
@@ -357,7 +337,7 @@ test('blog cards use an image-first editorial hierarchy with whole-card post lin
     )?.[0];
     const github = authorLink?.match(/\bhref="https:\/\/github\.com\/([^"]+)"/)?.[1];
 
-    assert.ok(authorLink, 'post card must render a GitHub author link');
+    assert.ok(authorLink, 'post row must render a GitHub author link');
     assert.ok(github, 'author link must identify its GitHub username');
     assert.match(authorLink, /\btarget="_blank"/);
     assert.match(authorLink, /\baria-label="[^"]*\(새 창\)"/);
@@ -366,20 +346,17 @@ test('blog cards use an image-first editorial hierarchy with whole-card post lin
     const avatar = authorLink.match(/<img\b[^>]*>/)?.[0];
     assert.ok(avatar, 'author link must render an avatar');
     assert.ok(avatar.includes(`src="https://github.com/${github}.png?size=80"`));
-    assert.match(avatar, /\bwidth="32"/);
-    assert.match(avatar, /\bheight="32"/);
     assert.match(avatar, /\bloading="lazy"/);
     assert.match(avatar, /\breferrerpolicy="no-referrer"/);
     assert.match(avatar, /\balt=""/);
     assert.match(card, /<h2\b[^>]*class="post-card__heading"[^>]*>\s*<span\b[^>]*class="post-card__title"[^>]*>[^<]+<\/span>\s*<\/h2>/);
-    assert.doesNotMatch(card, /post-card__(?:summary|tags)/);
 
     let anchorDepth = 0;
     for (const anchor of card.match(/<\/?a\b[^>]*>/g) ?? []) {
       anchorDepth += anchor.startsWith('</') ? -1 : 1;
-      assert.ok(anchorDepth >= 0 && anchorDepth <= 1, 'post card links must not be nested');
+      assert.ok(anchorDepth >= 0 && anchorDepth <= 1, 'post row links must not be nested');
     }
-    assert.equal(anchorDepth, 0, 'all post card links must close');
+    assert.equal(anchorDepth, 0, 'all post row links must close');
   }
 });
 
@@ -389,8 +366,7 @@ test('blog page combines search and category filters and reports results in Kore
     readSource('src/components/PostListing.astro'),
   ]);
 
-  assert.match(html, /<h1\b[^>]*>블로그<\/h1>/);
-  assert.match(html, /<p\b[^>]*\bclass="lede"[^>]*>ThorVG 학습 내용과 오픈소스 기여 경험, 그리고 다양한 이야기를 나눕니다\.<\/p>/);
+  assert.match(html, /<h1\b[^>]*class="sr-only"[^>]*>블로그<\/h1>/);
   assert.match(
     html,
     /<span\b(?=[^>]*\bid="b-count")(?=[^>]*\brole="status")(?=[^>]*\baria-live="polite")(?=[^>]*\baria-atomic="true")[^>]*>\d+개 글<\/span>/
@@ -400,7 +376,7 @@ test('blog page combines search and category filters and reports results in Kore
   assert.match(source, /card\.hidden\s*=\s*!matches/);
   assert.match(
     source,
-    /shown\s*===\s*0[\s\S]*?0개 \$\{itemLabel\} · 조건에 맞는 \$\{itemLabel\}이 없습니다\.[\s\S]*?\$\{shown\}개 \$\{itemLabel\}/,
+    /shown\s*===\s*0[\s\S]*?0개 \$\{itemLabel\} · 조건에 맞는 \$\{itemLabel\}\$\{subjectParticle\} 없습니다\.[\s\S]*?\$\{shown\}개 \$\{itemLabel\}/,
     'zero results must be announced through the live status'
   );
 });
@@ -419,15 +395,15 @@ test('blog cards derive body media and play Lottie on hover', async () => {
   assert.match(source, /player\.pause\(\)/);
 });
 
-test('blog raster cards serve optimized local thumbnails', async () => {
+test('blog raster rows serve optimized local thumbnails when media exists', async () => {
   const html = await readPage(pages.blog);
-  const media = [...html.matchAll(/<div class="post-card__media post-card__media--(?:image|gif)">([\s\S]*?)<\/div>/g)]
+  const media = [...html.matchAll(/<div class="post-row__media post-row__media--(?:image|gif)">([\s\S]*?)<\/div>/g)]
     .map((match) => match[1]);
 
-  assert.ok(media.length > 0, 'at least one blog card must have raster media');
+  assert.ok(media.length > 0, 'at least one blog post must have raster media');
   for (const content of media) {
     const thumbnail = content.match(/<img\b[^>]*>/)?.[0];
-    assert.ok(thumbnail, 'raster card media must render an image');
+    assert.ok(thumbnail, 'raster media must render an image');
     assert.match(thumbnail, /src="[^"]*\/blog-thumbnails\/[a-f0-9]{12}\.webp"/);
     assert.match(thumbnail, /width="640"/);
     assert.match(thumbnail, /height="360"/);
@@ -446,12 +422,12 @@ test('blog detail template localizes navigation, date, and GitHub author metadat
   assert.match(source, /post\.data\.tags\.map\(\(t\) => <li><span class="chip">#\{t\}<\/span><\/li>\)/);
 });
 
-test('blog listing and articles keep the same sidebar tree order', async () => {
-  const listing = await readPage(pages.blog);
-  const href = listing.match(/class="blog-series__posts"[\s\S]*?href="([^"]+)"/)?.[1];
-  assert.ok(href, 'the sidebar must link to an article');
+test('wiki listing and articles keep the same sidebar tree order', async () => {
+  const listing = await readPage(pages.wiki);
+  const href = listing.match(/class="wiki-tree__list"[\s\S]*?href="([^"]+)"/)?.[1];
+  assert.ok(href, 'the wiki sidebar must link to an article');
   const article = await readPage(decodeURIComponent(href.slice(baseUrl.length)).replace(/\/$/, '') + '/index.html');
-  const paths = (html) => [...html.matchAll(/data-series-path="([^"]+)"/g)].map((match) => match[1]);
+  const paths = (html) => [...html.matchAll(/data-wiki-node="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(paths(article), paths(listing));
 });
 
@@ -472,8 +448,8 @@ test('body H1 counters render a frontmatter-titled series above the table of con
   assert.match(treeComponent, /open=\{currentSeries \|\| defaultOpen\}/);
   assert.match(treeComponent, /aria-current=\{item\.id === currentId \? 'page' : undefined\}/);
   assert.match(css, /\.blog-library--article\s*\{\s*display:\s*block/);
-  assert.match(css, /@media \(min-width: 1328px\)[\s\S]*?\.blog-library--article\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 760px\) minmax\(0, 1fr\)/);
-  assert.match(css, /\.blog-library--article > \.blog-sidebar\s*\{[^}]*grid-column:\s*1/);
+  assert.match(css, /@media \(min-width: 1328px\)[\s\S]*?\.blog-library--article[\s\S]*?display:\s*grid[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 760px\) minmax\(0, 1fr\)/);
+  assert.match(css, /\.blog-library--article > \.blog-sidebar[\s\S]*?grid-column:\s*1/);
   assert.match(css, /\.blog-sidebar\s*\{[^}]*max-height:\s*var\(--sidebar-height\)/);
   assert.match(css, /\.blog-sidebar__nav\s*\{[^}]*max-height:\s*calc\(var\(--sidebar-height\) - var\(--space-xl\)\)[^}]*overflow-y:\s*auto/);
   assert.match(css, /\.blog-sidebar\s*\{[^}]*position:\s*sticky/);
@@ -514,36 +490,29 @@ test('article media styles center images without stretching', async () => {
   assert.match(css, /\.prose figcaption\s*\{[^}]*color:\s*var\(--ink-subtle\)/);
 });
 
-test('blog cards are borderless editorial entries with stable author metadata', async () => {
+test('blog rows are flat hairline entries with stable author metadata', async () => {
   const css = await readSource('src/styles/global.css');
-  const card = css.match(/\.post-card\s*\{([^}]*)\}/)?.[1];
+  const row = css.match(/\.post-row\s*\{([^}]*)\}/)?.[1];
   const avatar = css.match(/(?:^|\n)\.author-avatar\s*\{([^}]*)\}/)?.[1];
   const chip = css.match(/\.chip\s*\{([^}]*)\}/)?.[1];
 
-  assert.match(card, /min-width:\s*0/);
-  assert.doesNotMatch(card, /background:/);
-  assert.doesNotMatch(card, /border:/);
-  assert.doesNotMatch(card, /padding:/);
+  assert.match(row, /min-width:\s*0/);
+  assert.match(row, /background:\s*transparent/);
+  assert.match(row, /border-bottom:\s*1px solid var\(--hairline\)/);
   assert.match(avatar, /width:\s*32px/);
   assert.match(avatar, /height:\s*32px/);
   assert.match(avatar, /flex:\s*0 0 32px/);
-  assert.match(css, /\.post-card:hover\s*, \.post-card:focus-within\s*\{[^}]*transform:\s*translateY\(-6px\)/);
-  assert.match(css, /\.post-card__media\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
-  assert.match(css, /\.post-card__media\s*\{[^}]*border:\s*0/);
-  assert.match(css, /\.post-card__media--fallback\s*\{/);
-  assert.match(css, /\.post-card__media--fallback\s*\{[^}]*background:\s*#F7CBB9/);
-  assert.match(css, /\.post-card:hover \.post-card__media[^\{]*\{[^}]*transform:\s*scale\(1\.07\)/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*?\.post-card:hover/);
-  assert.match(css, /\.post-card:hover \.post-card__title\s*, \.post-card:focus-within \.post-card__title\s*\{/);
+  assert.match(css, /\.post-row__media\s*\{/);
+  assert.match(css, /\.post-row:hover \.post-card__title,\s*\.post-row:focus-within \.post-card__title\s*\{/);
   assert.match(css, /\.post-card__author:hover\s+\.post-card__author-name/);
   assert.match(chip, /max-width:\s*100%/);
   assert.match(chip, /white-space:\s*normal/);
   assert.match(chip, /overflow-wrap:\s*anywhere/);
 });
 
-test('hidden blog cards override the component display rule', async () => {
+test('hidden blog rows override the component display rule', async () => {
   const css = await readSource('src/styles/global.css');
-  const hiddenCard = css.match(/\.post-card\[hidden\]\s*\{([^}]*)\}/)?.[1];
+  const hiddenCard = css.match(/\.post-row\[hidden\],\s*\.post-card\[hidden\]\s*\{([^}]*)\}/)?.[1];
 
   assert.match(hiddenCard, /display:\s*none/);
   assert.doesNotMatch(hiddenCard, /!important/);
@@ -589,9 +558,8 @@ test('AI review easter egg stays hidden until the thorvg/thorvg project is selec
     );
   }
 
-  // Keep the review message and sorting controls hidden in the server-rendered output.
-  assert.match(html, /<span\b(?=[^>]*id="issue-ai-note")(?=[^>]*hidden)[^>]*>/);
-  assert.match(html, /GPT 5\.6 Sol ultra가 리뷰한 글을 볼 수 있습니다/);
+  // Keep sorting controls hidden in the server-rendered output without the removed AI note banner.
+  assert.doesNotMatch(html, /issue-ai-note|GPT 5\.6 Sol ultra/);
   assert.match(html, /<div\b(?=[^>]*class="issue-sort")(?=[^>]*id="issue-sort")(?=[^>]*hidden)[^>]*>/);
   assert.match(html, /data-sort-key="number"[^>]*>이슈 번호</);
   assert.match(html, /data-sort-key="difficulty"[^>]*>난이도</);
@@ -636,6 +604,7 @@ test('issues page filters by search and project only', async () => {
     readSource('src/pages/issues.astro'),
   ]);
   assert.match(html, /class="issue-heading"/);
+  assert.match(html, /<h1\b[^>]*class="sr-only"[^>]*>ThorVG 이슈 찾기<\/h1>/);
   assert.match(html, /class="issue-categories"/);
   assert.match(html, /data-project=""[^>]*>전체<\/button>/);
   assert.doesNotMatch(html, /\bid="issue-project"|\bid="issue-status"|\bid="issue-difficulty"/);
@@ -707,7 +676,7 @@ test('theme toggle uses a semantic thumb color in both themes', async () => {
   const checkedThumb = css.match(/\.theme-toggle input:checked::after\s*\{([^}]*)\}/)?.[1];
 
   assert.match(light, /--toggle-thumb:\s*#FFFFFF/);
-  assert.match(dark, /--toggle-thumb:\s*#241108/);
+  assert.match(dark, /--toggle-thumb:\s*#0D0D0D/);
   assert.match(checkedThumb, /background:\s*var\(--toggle-thumb\)/);
   assert.match(checkedThumb, /border-color:\s*var\(--toggle-thumb\)/);
   assert.doesNotMatch(checkedThumb, /#FFFFFF/);
@@ -937,8 +906,7 @@ test('narrow screens preserve Korean headings and keep the Lottie stage compact'
   assert.match(compactNav, /\.nav__actions\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*1/);
   assert.match(mobile, /\.pg-canvas-wrap\s*\{\s*min-height:\s*0/);
   assert.match(narrowNav, /\.nav__github\s*\{\s*display:\s*none/);
-  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.nav__mark\s*\{\s*display:\s*none/);
-  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.nav__links\s*\{[^}]*gap:\s*10px/);
+  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.nav__links\s*\{[^}]*gap:\s*12px/);
   assert.doesNotMatch(css, /\.nav__label--(?:compact|wide)/);
   assert.match(css, /\.sr-only\s*\{[^}]*clip:/);
 });
@@ -952,11 +920,11 @@ test('WebCanvas gets the extended iframe height', async () => {
   assert.doesNotMatch(css, /#panel-webcanvas \.pg-frame\s*\{[^}]*transform:/);
 });
 
-test('schedule page uses the official 2026 links and exact Korean dates', async () => {
+test('unified OSSCA 2026 archive uses the official 2026 schedule links and exact Korean dates', async () => {
   const [html, scheduleSource, pageSource, css] = await Promise.all([
-    readPage(pages.schedule),
+    readPage(pages.archive),
     readSource('src/data/schedule.ts'),
-    readSource('src/pages/schedule.astro'),
+    readSource('src/pages/archive/index.astro'),
     readSource('src/styles/global.css'),
   ]);
   const officialUrls = [
@@ -1006,7 +974,8 @@ test('schedule page uses the official 2026 links and exact Korean dates', async 
     html,
     /<nav\b(?=[^>]*\bclass="schedule-sources")(?=[^>]*\baria-label="공식 일정 출처")[^>]*>/
   );
-  const timeElements = html.match(/<time\b[^>]*>[\s\S]*?<\/time>/g) ?? [];
+  const timelineHtml = html.match(/<ol class="timeline">([\s\S]*?)<\/ol>/)?.[1] ?? '';
+  const timeElements = timelineHtml.match(/<time\b[^>]*>[\s\S]*?<\/time>/g) ?? [];
   assert.deepEqual(
     timeElements.map((time) => time.match(/\bdatetime="([^"]+)"/)?.[1]),
     datetimes
@@ -1014,12 +983,12 @@ test('schedule page uses the official 2026 links and exact Korean dates', async 
 
   const milestones = html.match(/\bdata-milestone="true"/g) ?? [];
   const milestoneLinks = html.match(/<a\b(?=[^>]*\bclass="tl-item__link")(?=[^>]*\btarget="_blank")[^>]*>/g) ?? [];
-  assert.ok(milestones.length > 0, 'schedule page must render milestones');
+  assert.ok(milestones.length > 0, 'archive page must render milestones');
   assert.equal(milestoneLinks.length, milestones.length, 'every milestone must link to an official source');
   for (const link of milestoneLinks) assert.match(link, /\baria-label="[^"]*\(새 창\)"/);
 
   assert.match(html, /<div\b(?=[^>]*\bclass="timeline-scroll")(?=[^>]*\bdata-timeline-scroll)(?=[^>]*\btabindex="0")[^>]*>/);
-  assert.match(html, /<li\b(?=[^>]*\bclass="tl-item")(?=[^>]*\bdata-milestone="true")(?=[^>]*\bdata-datetime="2026-07-11")(?=[^>]*\bdata-end-datetime="2026-08-04")[^>]*>[\s\S]*?<h2 class="tl-item__title">챌린저스<\/h2>/);
+  assert.match(html, /<li\b(?=[^>]*\bclass="tl-item")(?=[^>]*\bdata-milestone="true")(?=[^>]*\bdata-datetime="2026-07-11")(?=[^>]*\bdata-end-datetime="2026-08-04")[^>]*>[\s\S]*?<h3 class="tl-item__title">챌린저스<\/h3>/);
   assert.match(pageSource, /querySelectorAll<HTMLElement>\('\.tl-item\[data-datetime\]'\)/);
   assert.match(pageSource, /new Date\(\)/);
   assert.match(pageSource, /start\s*<=\s*today\s*&&\s*today\s*<=\s*end/);
@@ -1030,13 +999,13 @@ test('schedule page uses the official 2026 links and exact Korean dates', async 
   assert.match(css, /\.timeline-scroll::-webkit-scrollbar\s*\{\s*display:\s*none/);
 });
 
-test('ThorVG page is a concise Korean resource hub with the current Viewer link', async () => {
+test('ThorVG page is a concise Korean resource hub with the current Viewer and Wiki links', async () => {
   const html = await readPage('thorvg/index.html');
 
   assert.match(html, /<h1\b[^>]*>ThorVG 자료<\/h1>/);
   for (const group of ['공식', '시작하기', '도구']) assert.ok(html.includes(`>${group}</h2>`));
   assert.ok(html.includes('https://thorvg.github.io/thorvg.view/'));
-  assert.match(html, />시작하기<\/h2>[\s\S]*?href="https:\/\/deepwiki\.com\/thorvg\/thorvg"[\s\S]*?href="https:\/\/github\.com\/OSSCA-thorvg\/site\/wiki"/);
+  assert.match(html, />시작하기<\/h2>[\s\S]*?href="https:\/\/deepwiki\.com\/thorvg\/thorvg"[\s\S]*?href="[^"]*wiki\/"[\s\S]*?href="https:\/\/github\.com\/thorvg-community-kr\/site\/wiki"/);
   assert.doesNotMatch(html, /https:\/\/www\.thorvg\.org\/viewer/);
 });
 
@@ -1132,7 +1101,7 @@ test('discussion posts use their source discussion for Korean giscus comments', 
   assert.match(comments, /discussionNumber/);
   assert.match(css, /\.article-comments\s*\{[^}]*width:\s*100%/);
   assert.doesNotMatch(css, /\.article-comments\s*\{[^}]*max-width/);
-  assert.equal(JSON.parse(config).repo, 'OSSCA-thorvg/site');
+  assert.equal(JSON.parse(config).repo, 'thorvg-community-kr/site');
 });
 
 test('blog write button opens the Blog discussion form', async () => {
@@ -1141,7 +1110,7 @@ test('blog write button opens the Blog discussion form', async () => {
     readSource('src/components/PostListing.astro'),
   ]);
 
-  assert.match(listing, /href="https:\/\/github\.com\/OSSCA-thorvg\/site\/discussions\/new\?category=blog"/);
+  assert.match(listing, /href="https:\/\/github\.com\/thorvg-community-kr\/site\/discussions\/new\?category=blog"/);
   assert.match(blog, /GitHub Discussion에서 새 블로그 글쓰기/);
   assert.doesNotMatch(listing, /\/new\/main\/src\/content\/blog/);
 });

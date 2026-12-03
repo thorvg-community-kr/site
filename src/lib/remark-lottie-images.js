@@ -50,6 +50,11 @@ export default function remarkLottieImages({ base = '/' } = {}) {
           if (image.type === 'image') return mediaFigure(image);
         }
 
+        if (child.type === 'image') {
+          const resolved = { ...child, url: resolveBlogMediaUrlFromFile(child.url, file.path, base) };
+          return isLottie(resolved.url) ? lottiePlayer(resolved) : imageElement(resolved);
+        }
+
         visit(child);
         return child;
       });

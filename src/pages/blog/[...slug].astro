@@ -20,7 +20,9 @@ export async function getStaticPaths() {
     heading: extractSeriesHeading(post.body),
   }));
   const seriesIndex = createSeriesIndex(seriesSources);
-  const blogSeries = [...new Set(seriesIndex.values())];
+  const blogSeries = [...new Set(seriesIndex.values())].filter(
+    (item) => item.entries.length > 1 || item.children.some((child) => child.type === 'series')
+  );
 
   return posts.map((post) => ({
     params: { slug: post.id },
@@ -39,8 +41,9 @@ const { Content, headings } = await render(post);
 const base = import.meta.env.BASE_URL;
 const hasToc = headings.some((heading) => heading.depth === 2 || heading.depth === 3);
 const assignment = hasAssignmentTag(post.data.tags);
+const showSidebar = !assignment && blogSeries.length > 0;
 const section = assignment
-  ? { active: 'assignments', href: 'assignments', label: '과제' }
+  ? { active: 'archive', href: 'archive/#assignments', label: 'OSSCA 2026' }
   : { active: 'blog', href: 'blog', label: '블로그' };
 const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
   year: 'numeric',
@@ -50,16 +53,16 @@ const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
 });
 ---
 <Base title={post.data.title} description={post.data.summary || deriveSummary(post.body ?? '')} active={section.active}>
-  <section class:list={['section', { 'section--blog-shell': !assignment }]}>
-    <div class:list={{ 'blog-library': !assignment, 'blog-library--article': !assignment }}>
-      {!assignment && (
+  <section class:list={['section', { 'section--blog-shell': showSidebar }]}>
+    <div class:list={{ 'blog-library': showSidebar, 'blog-library--article': showSidebar }}>
+      {showSidebar && (
         <BlogSidebar
           series={blogSeries}
           postCount={blogPostCount}
           currentId={post.id}
         />
       )}
-      <div class:list={{ 'blog-library__content': !assignment }}>
+      <div class:list={{ 'blog-library__content': showSidebar }}>
         <div class="container article-container">
       <a class="btn btn--ghost article-back" href={base + section.href}>← {section.label} 목록</a>
       <header class="article-head">

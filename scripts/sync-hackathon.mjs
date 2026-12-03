@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 
 const output = new URL('../src/data/live-hackathon.json', import.meta.url);
-const repository = process.env.GITHUB_REPOSITORY || 'OSSCA-thorvg/site';
+const repository = process.env.GITHUB_REPOSITORY || 'thorvg-community-kr/site';
 
 const nextPage = (link) =>
   link?.split(',').map((part) => part.trim()).find((part) => part.endsWith('rel="next"'))

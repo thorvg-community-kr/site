@@ -60,11 +60,11 @@ const {
   headingLevel = 'h2',
 } = Astro.props;
 const dashboardTitle = title ?? (scope === 'core' ? 'Core 대시보드' : 'ThorVG 기여 대시보드');
-const dashboardEyebrow = eyebrow ?? (scope === 'core' ? 'CORE 2026 / THORVG' : 'ALL PROJECTS');
+const dashboardEyebrow = eyebrow ?? (scope === 'core' ? 'CORE 2026 / THORVG' : '');
 const coreRepository = 'thorvg/thorvg';
 const coreMemberNames = new Set(contributionData.coreMembers.map((name) => name.toLowerCase()));
 const scopeDescription = scope === 'core'
-  ? `Core ${contributionData.coreMembers.length}명 · thorvg/thorvg 단일 프로젝트`
+  ? `Core ${contributionData.coreMembers.length}명 · thorvg/thorvg`
   : `ThorVG 공개 프로젝트 ${contributionData.repositories.length}개`;
 const syncDate = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric',
@@ -216,45 +216,49 @@ for (const member of memberStats) {
 >
   <header class="core-board__header">
     <div class="core-board__heading">
-      <p class="core-board__eyebrow">{dashboardEyebrow}</p>
-      {headingLevel === 'h2'
-        ? <h2 id="core-board-title" class="core-board__title">{dashboardTitle}</h2>
-        : <h3 id="core-board-title" class="core-board__title">{dashboardTitle}</h3>}
-      <p class="core-board__scope">{scopeDescription}</p>
+      {dashboardEyebrow && <p class="core-board__eyebrow">{dashboardEyebrow}</p>}
+      <div class="core-board__title-row">
+        {headingLevel === 'h2'
+          ? <h2 id="core-board-title" class="core-board__title">{dashboardTitle}</h2>
+          : <h3 id="core-board-title" class="core-board__title">{dashboardTitle}</h3>}
+        <span class="core-board__scope">{scopeDescription}</span>
+      </div>
     </div>
     <span class="core-board__status">
-      <span aria-hidden="true"></span>
       GitHub sync · <time datetime={contributionData.generatedAt}>{syncDate}</time>
     </span>
   </header>
 
   {scope === 'all' && (
     <nav class="repository-filter" aria-label="기여 프로젝트 필터" data-dashboard-repository-filter>
-      <div class="repository-filter__header">
-        <span class="repository-filter__label">프로젝트</span>
-        <span class="repository-filter__status" role="status" aria-live="polite" data-dashboard-filter-status>
-          {contributionData.repositories.length} / {contributionData.repositories.length} ON
-        </span>
-      </div>
-      <div class="repository-filter__buttons">
-        <button
-          class="repository-toggle repository-toggle--all is-selected"
-          type="button"
-          aria-pressed="true"
-          data-dashboard-toggle-all
-        >전체 끄기</button>
-        {contributionData.repositories.map((repository) => (
+      <div class="repository-filter__row">
+        <div class="repository-filter__header">
+          <span class="repository-filter__label">프로젝트</span>
+          <span class="repository-filter__status" role="status" aria-live="polite" data-dashboard-filter-status>
+            {contributionData.repositories.length} / {contributionData.repositories.length} ON
+          </span>
+        </div>
+        <div class="repository-filter__buttons" tabindex="0" aria-label="프로젝트 목록 가로 스크롤">
           <button
-            class="repository-toggle is-selected"
+            class="repository-toggle repository-toggle--all is-selected"
             type="button"
             aria-pressed="true"
-            data-dashboard-repository={repository}
-          >
-            <span class="repository-toggle__state" aria-hidden="true">ON</span>
-            <span class="repository-toggle__label">{repository}</span>
-          </button>
-        ))}
+            data-dashboard-toggle-all
+          >전체 끄기</button>
+          {contributionData.repositories.map((repository) => (
+            <button
+              class="repository-toggle is-selected"
+              type="button"
+              aria-pressed="true"
+              data-dashboard-repository={repository}
+            >
+              <span class="repository-toggle__state" aria-hidden="true">ON</span>
+              <span class="repository-toggle__label">{repository}</span>
+            </button>
+          ))}
+        </div>
       </div>
+
       <div class="dashboard-sort">
         <div class="dashboard-sort__header">
           <span class="repository-filter__label">정렬</span>
@@ -281,7 +285,7 @@ for (const member of memberStats) {
         <div class="metric-group__items">
           {group.metrics.map((metric) => (
             <div
-              class:list={['core-metric', metric.className]}
+              class:list={['core-metric', metric.className, { 'is-zero': metric.value === 0 }]}
               tabindex="0"
               aria-label={`${group.label} ${metric.label} ${metric.value}건. 항목 목록 열기`}
               data-dashboard-metric={metric.key}
@@ -316,116 +320,145 @@ for (const member of memberStats) {
     ))}
   </div>
 
+  <div class="members-table-head" aria-hidden="true">
+    <div class="members-table-head__member">멤버 ({memberStats.length})</div>
+    <div class="members-table-head__stats">
+      <div class="members-table-head__group is-issue-group">
+        <span class="members-table-head__group-label">Issue</span>
+        <div class="members-table-head__cols">
+          <span>Open</span>
+          <span>Closed</span>
+          <span>참여</span>
+        </div>
+      </div>
+      <div class="members-table-head__group is-pr-group">
+        <span class="members-table-head__group-label">PR</span>
+        <div class="members-table-head__cols">
+          <span>Open</span>
+          <span>Closed</span>
+          <span>Merged</span>
+          <span>Total</span>
+        </div>
+      </div>
+      <div class="members-table-head__group is-total-group">
+        <span class="members-table-head__group-label">Total</span>
+        <div class="members-table-head__cols">
+          <span>합계</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="core-board__members">
     {memberStats.map((member) => (
-        <article
-          class="member-card"
-          data-dashboard-member={member.name}
-          data-dashboard-total={member.total}
-          data-dashboard-name={member.name}
-        >
-          <header class="member-card__header">
+      <article
+        class="member-card"
+        data-dashboard-member={member.name}
+        data-dashboard-total={member.total}
+        data-dashboard-name={member.name}
+      >
+        <header class="member-card__header">
+          <a
+            class="member-card__avatar-link"
+            href={member.profile}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${member.name} GitHub 프로필 (새 창)`}
+          >
+            <img
+              class="member-card__avatar"
+              src={`https://github.com/${member.name}.png?size=80`}
+              alt=""
+              width="26"
+              height="26"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy="no-referrer"
+            />
+          </a>
+          <h4>
             <a
-              class="member-card__avatar-link"
               href={member.profile}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${member.name} GitHub 프로필 (새 창)`}
-            >
-              <img
-                class="member-card__avatar"
-                src={`https://github.com/${member.name}.png?size=80`}
-                alt=""
-                width="32"
-                height="32"
-                loading="lazy"
-                decoding="async"
-                referrerpolicy="no-referrer"
-              />
-            </a>
-            <h4>
-              <a
-                href={member.profile}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${member.name} GitHub 프로필 (새 창)`}
-              >{member.name}</a>
-            </h4>
-          </header>
+            >{member.name}</a>
+          </h4>
+        </header>
 
-          <div class="member-card__stats" aria-label={`${member.name} 기여 집계`} data-dashboard-stat-scope>
-            {([
-              {
-                label: 'Issue',
-                className: 'is-issue-group',
-                metrics: [
-                  { key: 'issue-open', label: 'Open', value: member.openIssues, items: member.openIssueItems, className: 'is-open' },
-                  { key: 'issue-closed', label: 'Closed', value: member.closedIssues, items: member.closedIssueItems, className: 'is-closed' },
-                  { key: 'issue-total', label: '참여', value: member.participatedIssues, items: member.participatedIssueItems, className: 'is-participated' },
-                ],
-              },
-              {
-                label: 'PR',
-                className: 'is-pr-group',
-                metrics: [
-                  { key: 'pr-open', label: 'Open', value: member.openPullRequests, items: member.openPullRequestItems, className: 'is-open' },
-                  { key: 'pr-closed', label: 'Closed', value: member.closedPullRequests, items: member.closedPullRequestItems, className: 'is-closed' },
-                  { key: 'pr-merged', label: 'Merged', value: member.mergedPullRequests, items: member.mergedPullRequestItems, className: 'is-merged' },
-                  { key: 'pr-total', label: 'Total', value: member.totalPullRequests, items: member.pullRequestItems, className: 'is-total' },
-                ],
-              },
-              {
-                label: 'TOTAL',
-                className: 'is-total-group',
-                metrics: [
-                  { key: 'contribution-total', label: 'Issue + PR', value: member.total, items: member.totalItems, className: 'is-total', detail: `${member.totalIssues} Issue + ${member.totalPullRequests} PR`, detailKind: 'issue-pr' },
-                ],
-              },
-            ] as MetricGroup[]).map((group) => (
-              <section class:list={['member-stat-group', group.className]} aria-label={`${member.name} ${group.label} 통계`}>
-                <h5>{group.label}</h5>
-                <div class="member-stat-group__items">
-                  {group.metrics.map((metric) => (
-                    <div
-                      class:list={['member-stat', metric.className]}
-                      tabindex="0"
-                      aria-label={`${member.name} ${group.label} ${metric.label} ${metric.value}건. 항목 목록 열기`}
-                      data-dashboard-metric={metric.key}
-                      data-dashboard-label={`${member.name} ${group.label} ${metric.label}`}
-                    >
-                      <span>{metric.label}</span>
-                      <strong data-dashboard-metric-value>{metric.value}</strong>
-                      {metric.detail && <small data-dashboard-detail={metric.detailKind}>{metric.detail}</small>}
-                      <div class="activity-popover" aria-label={`${member.name} ${group.label} ${metric.label} 항목`}>
-                        <p>{group.label} · {metric.label} <b data-dashboard-popover-count>{metric.value}</b></p>
-                        <ul hidden={metric.items.length === 0}>
-                          {metric.items.map((item) => (
-                            <li data-dashboard-repository-item={item.repo}>
-                              <a
-                                href={item.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`${activityLabel(item)}: ${item.title} (새 창)`}
-                              >
-                                <span class="activity-popover__ref"><small>{repositoryLabel(item)}</small>#{item.number}</span>
-                                {item.title}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                        <p class="activity-popover__empty" hidden={metric.items.length > 0}>항목 없음</p>
-                      </div>
+        <div class="member-card__stats" aria-label={`${member.name} 기여 집계`} data-dashboard-stat-scope>
+          {([
+            {
+              label: 'Issue',
+              className: 'is-issue-group',
+              metrics: [
+                { key: 'issue-open', label: 'Open', value: member.openIssues, items: member.openIssueItems, className: 'is-open' },
+                { key: 'issue-closed', label: 'Closed', value: member.closedIssues, items: member.closedIssueItems, className: 'is-closed' },
+                { key: 'issue-total', label: '참여', value: member.participatedIssues, items: member.participatedIssueItems, className: 'is-participated' },
+              ],
+            },
+            {
+              label: 'PR',
+              className: 'is-pr-group',
+              metrics: [
+                { key: 'pr-open', label: 'Open', value: member.openPullRequests, items: member.openPullRequestItems, className: 'is-open' },
+                { key: 'pr-closed', label: 'Closed', value: member.closedPullRequests, items: member.closedPullRequestItems, className: 'is-closed' },
+                { key: 'pr-merged', label: 'Merged', value: member.mergedPullRequests, items: member.mergedPullRequestItems, className: 'is-merged' },
+                { key: 'pr-total', label: 'Total', value: member.totalPullRequests, items: member.pullRequestItems, className: 'is-total' },
+              ],
+            },
+            {
+              label: 'TOTAL',
+              className: 'is-total-group',
+              metrics: [
+                { key: 'contribution-total', label: 'Issue + PR', value: member.total, items: member.totalItems, className: 'is-total', detail: `${member.totalIssues} Issue + ${member.totalPullRequests} PR`, detailKind: 'issue-pr' },
+              ],
+            },
+          ] as MetricGroup[]).map((group) => (
+            <section class:list={['member-stat-group', group.className]} aria-label={`${member.name} ${group.label} 통계`}>
+              <h5 class="member-stat-group__mobile-title">{group.label}</h5>
+              <div class="member-stat-group__items">
+                {group.metrics.map((metric) => (
+                  <div
+                    class:list={['member-stat', metric.className, { 'is-zero': metric.value === 0 }]}
+                    tabindex="0"
+                    aria-label={`${member.name} ${group.label} ${metric.label} ${metric.value}건. 항목 목록 열기`}
+                    data-dashboard-metric={metric.key}
+                    data-dashboard-label={`${member.name} ${group.label} ${metric.label}`}
+                  >
+                    <span class="member-stat__label">{metric.label}</span>
+                    <strong data-dashboard-metric-value>{metric.value}</strong>
+                    {metric.detail && <small data-dashboard-detail={metric.detailKind}>{metric.detail}</small>}
+                    <div class="activity-popover" aria-label={`${member.name} ${group.label} ${metric.label} 항목`}>
+                      <p>{group.label} · {metric.label} <b data-dashboard-popover-count>{metric.value}</b></p>
+                      <ul hidden={metric.items.length === 0}>
+                        {metric.items.map((item) => (
+                          <li data-dashboard-repository-item={item.repo}>
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${activityLabel(item)}: ${item.title} (새 창)`}
+                            >
+                              <span class="activity-popover__ref"><small>{repositoryLabel(item)}</small>#{item.number}</span>
+                              {item.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                      <p class="activity-popover__empty" hidden={metric.items.length > 0}>항목 없음</p>
                     </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
 
-          {memberDetails.has(member.name) && (
-            <div class="member-card__detail" set:html={memberDetails.get(member.name)} />
-          )}
-        </article>
+        {memberDetails.has(member.name) && (
+          <div class="member-card__detail" set:html={memberDetails.get(member.name)} />
+        )}
+      </article>
     ))}
   </div>
 </section>
@@ -483,6 +516,7 @@ for (const member of memberStats) {
         const empty = metric.querySelector<HTMLElement>('.activity-popover__empty');
         const label = metric.dataset.dashboardLabel ?? '';
 
+        metric.classList.toggle('is-zero', count === 0);
         if (value) value.textContent = String(count);
         if (popoverCount) popoverCount.textContent = String(count);
         if (list) list.hidden = count === 0;
@@ -570,80 +604,75 @@ for (const member of memberStats) {
 <style>
   .core-board {
     width: 100%;
-    margin: var(--space-lg) 0 var(--space-xxl);
+    margin: 0;
     color: var(--ink);
-    border-block: 1px solid var(--hairline-strong);
   }
 
   .core-board__header {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-lg);
-    padding-block: var(--space-lg);
+    gap: 8px var(--space-lg);
+    padding-bottom: 14px;
   }
 
   .core-board__heading { min-width: 0; }
 
   .core-board__eyebrow {
-    margin: 0;
-    color: var(--primary);
-    font-family: var(--font-body);
-    font-size: 12px;
+    margin: 0 0 4px;
+    color: var(--ink-subtle);
+    font-size: 11.5px;
     font-weight: 600;
     line-height: 1.2;
-    text-transform: uppercase;
+  }
+
+  .core-board__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
   }
 
   .core-board__title {
-    margin: var(--space-xs) 0 0;
+    margin: 0;
     color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.15;
+    font-family: var(--font-body);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
 
   .core-board__scope {
-    margin: var(--space-xs) 0 0;
     color: var(--ink-subtle);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.4;
   }
 
   .core-board__status {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    gap: var(--space-xs);
-    min-height: 32px;
-    padding: 5px 10px;
     color: var(--ink-subtle);
-    border: 1px solid var(--hairline-strong);
-    border-radius: var(--radius-pill);
-    font-family: var(--font-body);
-    font-size: 12px;
-    font-weight: 600;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
     white-space: nowrap;
   }
 
-  .core-board__status > span {
-    width: 6px;
-    height: 6px;
-    background: var(--status-open);
-    border-radius: 50%;
-  }
-
+  /* ---- Controls: Single-line Horizontal Scroll Strips -------------------- */
   .repository-filter {
     display: grid;
-    gap: var(--space-sm);
-    padding-block: var(--space-md);
+    gap: 12px;
+    padding-block: 14px;
     border-top: 1px solid var(--hairline);
   }
 
-  .repository-filter__header {
+  .repository-filter__row,
+  .dashboard-sort {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .repository-filter__header,
+  .dashboard-sort__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -657,126 +686,147 @@ for (const member of memberStats) {
   }
 
   .repository-filter__status {
-    color: var(--ink-faint);
+    color: var(--ink-subtle);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .repository-filter__buttons {
+  .repository-filter__buttons,
+  .dashboard-sort__buttons {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline-strong) transparent;
+  }
+
+  .repository-filter__buttons::-webkit-scrollbar,
+  .dashboard-sort__buttons::-webkit-scrollbar {
+    height: 5px;
+  }
+
+  .repository-filter__buttons::-webkit-scrollbar-thumb,
+  .dashboard-sort__buttons::-webkit-scrollbar-thumb {
+    background: var(--hairline-strong);
+    border-radius: 3px;
   }
 
   .repository-toggle {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: 5px;
-    min-width: 0;
+    gap: 6px;
     min-height: 30px;
-    padding: 4px 8px;
-    color: var(--ink-subtle);
-    background: transparent;
-    border: 1px solid var(--hairline-strong);
-    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    color: var(--ink-faint);
+    background: var(--surface-1);
+    border: 1px dashed var(--hairline-strong);
+    border-radius: var(--radius-sm);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 500;
     line-height: 1.2;
+    white-space: nowrap;
     cursor: pointer;
-    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+    transition: color var(--dur-micro), background-color var(--dur-micro), border-color var(--dur-micro);
   }
 
   .repository-toggle:hover,
   .repository-toggle:focus-visible {
     color: var(--ink);
-    border-color: var(--primary);
+    border-color: var(--ink);
+    border-style: solid;
     outline: none;
   }
 
   .repository-toggle.is-selected {
-    color: var(--primary);
-    background: var(--primary-subtle);
-    border-color: color-mix(in srgb, var(--primary) 36%, var(--hairline));
+    color: var(--ink);
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+  }
+
+  .repository-toggle.is-selected:hover {
+    border-color: var(--ink);
+    background: var(--surface-1);
   }
 
   .repository-toggle__state {
     min-width: 18px;
     color: var(--ink-faint);
-    font-size: 8px;
+    font-size: 9.5px;
     font-weight: 700;
-    letter-spacing: 0.02em;
   }
 
-  .repository-toggle.is-selected .repository-toggle__state { color: var(--primary); }
+  .repository-toggle.is-selected .repository-toggle__state {
+    color: var(--ink);
+  }
 
   .repository-toggle__label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    text-align: left;
+    white-space: nowrap;
   }
 
   .repository-toggle--all {
+    position: sticky;
+    left: 0;
+    z-index: 2;
     justify-content: center;
-    min-width: 66px;
-    color: var(--ink-muted);
+    min-width: 72px;
+    color: var(--ink);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
     font-family: var(--font-body);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
   }
 
-  .dashboard-sort {
-    display: grid;
-    gap: var(--space-sm);
-    padding-top: var(--space-sm);
-    border-top: 1px solid var(--hairline);
-  }
-
-  .dashboard-sort__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .dashboard-sort__buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .repository-toggle--all.is-selected {
+    background: var(--surface-2);
   }
 
   .dashboard-sort__button {
+    flex: none;
     min-height: 30px;
-    padding: 4px 9px;
-    color: var(--ink-subtle);
+    padding: 4px 10px;
+    color: var(--ink-muted);
     background: transparent;
-    border: 1px solid var(--hairline-strong);
+    border: 1px solid var(--hairline);
     border-radius: var(--radius-sm);
-    font-family: var(--font-mono);
-    font-size: 10px;
+    font-family: var(--font-body);
+    font-size: 12.5px;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
+    transition: color var(--dur-micro), background-color var(--dur-micro), border-color var(--dur-micro);
   }
 
   .dashboard-sort__button:hover,
   .dashboard-sort__button:focus-visible {
     color: var(--ink);
-    border-color: var(--primary);
+    background: var(--surface-2);
+    border-color: var(--hairline-strong);
     outline: none;
   }
 
   .dashboard-sort__button.is-selected {
-    color: var(--primary);
-    background: var(--primary-subtle);
-    border-color: color-mix(in srgb, var(--primary) 36%, var(--hairline));
+    color: var(--on-primary);
+    background: var(--primary);
+    border-color: var(--primary);
+    font-weight: 600;
   }
 
+  /* ---- Monochrome Summary Ledger ----------------------------------------- */
   .core-board__metrics {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(110px, 1.35fr);
-    border-block: 1px solid var(--hairline);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(156px, 1.8fr);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--hairline-strong);
   }
 
   .metric-group {
@@ -792,70 +842,128 @@ for (const member of memberStats) {
     display: flex;
     align-items: center;
     margin: 0;
-    min-height: 34px;
-    padding: var(--space-xs) var(--space-sm);
+    min-height: 30px;
+    padding: 5px 12px;
     color: var(--ink-subtle);
     border-bottom: 1px solid var(--hairline);
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
+  .metric-group.is-total-group {
+    background: var(--surface-1);
+  }
+
   .metric-group__items,
-  .member-stat-group__items {
+  .member-stat-group__items,
+  .members-table-head__cols {
     display: grid;
     min-width: 0;
   }
 
   .is-issue-group .metric-group__items,
-  .is-issue-group .member-stat-group__items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .is-issue-group .member-stat-group__items,
+  .is-issue-group .members-table-head__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .is-pr-group .metric-group__items,
-  .is-pr-group .member-stat-group__items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .is-pr-group .member-stat-group__items,
+  .is-pr-group .members-table-head__cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .is-total-group .metric-group__items,
-  .is-total-group .member-stat-group__items { grid-template-columns: minmax(0, 1fr); }
+  .is-total-group .member-stat-group__items,
+  .is-total-group .members-table-head__cols { grid-template-columns: minmax(0, 1fr); }
 
   .core-metric {
     position: relative;
     display: grid;
-    min-height: 104px;
-    padding: var(--space-md);
+    gap: 6px;
+    min-height: 78px;
+    padding: 11px 12px;
     border-right: 1px solid var(--hairline);
     cursor: help;
     outline: none;
+    transition: background-color var(--dur-micro);
   }
+
+  .core-metric:hover { background: var(--surface-1); }
+  .metric-group.is-total-group .core-metric:hover { background: var(--surface-2); }
 
   .core-metric:focus-visible,
   .member-stat:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--primary);
+    box-shadow: inset 0 0 0 2px var(--ring);
   }
 
   .core-metric:last-child { border-right: 0; }
-  .core-metric span { color: var(--ink-subtle); font-size: 12px; font-weight: 500; }
+  .core-metric span { color: var(--ink-subtle); font-size: 11.5px; font-weight: 500; }
   .core-metric strong {
     align-self: end;
-    color: var(--state-color, var(--ink));
+    color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 2.25rem;
-    font-weight: 400;
+    font-size: 1.75rem;
+    font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
 
+  .core-metric.is-zero strong { color: var(--ink-faint); font-weight: 400; }
+
   .core-metric small {
-    margin-top: var(--space-xxs);
     color: var(--ink-subtle);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
+    white-space: nowrap;
   }
 
-  .is-participated { --state-color: var(--cat-azure); }
-  .is-merged { --state-color: var(--status-merged); }
-  .is-open { --state-color: var(--status-open); }
-  .is-closed { --state-color: var(--status-closed); }
-  .is-total { --state-color: var(--ink); }
+  /* ---- Shared Member Table Header ---------------------------------------- */
+  .members-table-head {
+    display: grid;
+    grid-template-columns: minmax(150px, 196px) minmax(0, 1fr);
+    gap: var(--space-md);
+    align-items: end;
+    margin-top: 20px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--hairline-strong);
+    color: var(--ink-subtle);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
 
+  .members-table-head__member {
+    padding-left: 2px;
+  }
+
+  .members-table-head__stats {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(136px, 1.8fr);
+    min-width: 0;
+  }
+
+  .members-table-head__group {
+    display: grid;
+    gap: 3px;
+    border-right: 1px solid var(--hairline);
+  }
+
+  .members-table-head__group:last-child { border-right: 0; }
+
+  .members-table-head__group-label {
+    padding-inline: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+
+  .members-table-head__cols span {
+    padding-inline: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-subtle);
+    text-align: right;
+  }
+
+  /* ---- Compact Monochrome Member Rows ------------------------------------ */
   .core-board__members {
     display: grid;
     grid-template-columns: 1fr;
@@ -863,21 +971,24 @@ for (const member of memberStats) {
 
   .member-card {
     display: grid;
-    grid-template-columns: minmax(150px, 0.55fr) minmax(0, 1.45fr);
+    grid-template-columns: minmax(150px, 196px) minmax(0, 1fr);
     gap: var(--space-md);
-    align-items: start;
+    align-items: center;
     min-width: 0;
-    padding-block: var(--space-md);
-    border-top: 1px solid var(--hairline);
+    padding-block: 8px;
+    border-bottom: 1px solid var(--hairline);
+    transition: background-color var(--dur-micro);
   }
 
+  .member-card:hover { background: var(--surface-1); }
   .member-card[hidden] { display: none; }
 
   .member-card__header {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 9px;
     min-width: 0;
+    padding-left: 2px;
   }
 
   .member-card__avatar-link {
@@ -887,15 +998,27 @@ for (const member of memberStats) {
 
   .member-card__avatar {
     display: block;
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
     background: var(--surface-2);
+    border: 1px solid var(--hairline);
     border-radius: 50%;
   }
 
-  .member-card h4 { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .member-card h4 {
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .member-card h4 a { color: var(--ink); text-decoration: none; }
-  .member-card h4 a:hover { color: var(--primary-hover); }
+  .member-card h4 a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
   .member-card__detail {
     grid-column: 2;
@@ -904,84 +1027,86 @@ for (const member of memberStats) {
 
   .member-card__stats {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(82px, 1.35fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(136px, 1.8fr);
     min-width: 0;
+    align-items: stretch;
   }
 
   .member-stat-group {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
     min-width: 0;
     border-right: 1px solid var(--hairline);
   }
 
   .member-stat-group:last-child { border-right: 0; }
 
-  .member-stat-group > h5 {
-    display: flex;
-    align-items: center;
-    margin: 0;
-    min-height: 24px;
-    padding: 3px var(--space-xs);
-    color: var(--ink-faint);
-    border-bottom: 1px solid var(--hairline);
-    font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
+  .member-stat-group__mobile-title {
+    display: none;
   }
 
   .member-stat {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: var(--space-xs);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
     min-width: 0;
-    min-height: 42px;
-    padding: var(--space-xs) var(--space-sm);
-    border-right: 1px solid var(--hairline);
+    min-height: 36px;
+    padding: 4px 8px;
     cursor: help;
     outline: none;
+    border-radius: var(--radius-xs);
   }
 
-  .member-stat:last-child { border-right: 0; }
+  .member-stat:hover { background: var(--surface-2); }
 
-  .member-stat span { color: var(--ink-subtle); font-size: 11px; }
+  .member-stat__label {
+    display: none;
+    color: var(--ink-subtle);
+    font-size: 11px;
+  }
+
   .member-stat strong {
-    color: var(--state-color, var(--ink));
+    color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 13.5px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
   }
+
+  .member-stat.is-total strong { font-weight: 700; }
+  .member-stat.is-zero strong { color: var(--ink-faint); font-weight: 400; }
 
   .member-stat small {
-    grid-column: 1 / -1;
-    color: var(--ink-faint);
+    color: var(--ink-subtle);
     font-family: var(--font-mono);
     font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 
+  /* ---- Activity Popover -------------------------------------------------- */
   .activity-popover {
     position: absolute;
-    z-index: 20;
-    top: calc(100% - 4px);
-    left: var(--space-sm);
-    width: min(440px, calc(100vw - 40px));
-    max-height: 300px;
-    padding: var(--space-sm);
+    z-index: 25;
+    top: calc(100% + 2px);
+    left: 0;
+    width: min(420px, calc(100vw - 40px));
+    max-height: 280px;
+    padding: 10px;
     overflow-y: auto;
     color: var(--ink);
-    background: var(--surface-1);
+    background: var(--canvas);
     border: 1px solid var(--hairline-strong);
-    border-radius: var(--radius-md);
-    box-shadow: 0 14px 32px rgb(0 0 0 / 14%);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-floating);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
+    text-align: left;
   }
 
   .core-metric:hover .activity-popover,
@@ -998,7 +1123,7 @@ for (const member of memberStats) {
   .is-total-group .metric-group__items > :last-child .activity-popover,
   .is-pr-group .member-stat-group__items > :last-child .activity-popover,
   .is-total-group .member-stat-group__items > :last-child .activity-popover {
-    right: var(--space-sm);
+    right: 0;
     left: auto;
   }
 
@@ -1006,44 +1131,42 @@ for (const member of memberStats) {
     display: flex;
     justify-content: space-between;
     gap: var(--space-md);
-    margin: 0 0 var(--space-xs);
+    margin: 0 0 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--hairline);
     color: var(--ink-subtle);
     font-family: var(--font-body);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
   }
 
   .activity-popover p b {
-    color: var(--state-color, var(--ink));
+    color: var(--ink);
     font-family: var(--font-mono);
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .activity-popover ul {
     display: grid;
-    gap: 1px;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .activity-popover [hidden] { display: none; }
-
-  .activity-popover li {
-    margin: 0;
-    padding: 0;
-  }
+  .activity-popover li { margin: 0; padding: 0; }
 
   .activity-popover a {
     display: grid;
-    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
-    gap: var(--space-xs);
-    padding: 6px;
-    color: var(--ink-subtle);
-    border-radius: var(--radius-sm);
+    grid-template-columns: minmax(90px, 34%) minmax(0, 1fr);
+    gap: 8px;
+    padding: 5px 6px;
+    color: var(--ink-muted);
+    border-radius: var(--radius-xs);
     font-family: var(--font-body);
-    font-size: 11px;
-    line-height: 1.35;
+    font-size: 11.5px;
+    line-height: 1.4;
     text-decoration: none;
   }
 
@@ -1059,7 +1182,7 @@ for (const member of memberStats) {
     align-content: start;
     gap: 1px;
     min-width: 0;
-    color: var(--primary);
+    color: var(--ink);
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 600;
@@ -1069,7 +1192,7 @@ for (const member of memberStats) {
   .activity-popover__ref small {
     grid-column: auto;
     margin: 0;
-    color: var(--ink-faint);
+    color: var(--ink-subtle);
     font-family: var(--font-mono);
     font-size: 9px;
     font-weight: 500;
@@ -1078,51 +1201,91 @@ for (const member of memberStats) {
 
   .activity-popover .activity-popover__empty {
     margin: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
     color: var(--ink-faint);
     font-weight: 400;
   }
 
+  /* ---- Responsive -------------------------------------------------------- */
   @media (max-width: 760px) {
-    .core-board__header { display: grid; gap: 1rem; }
-    .core-board__status { justify-self: start; }
-    .member-card { grid-template-columns: 1fr; gap: var(--space-md); }
-    .member-card__detail { grid-column: 1; }
-  }
-
-  @media (max-width: 520px) {
-    .repository-filter__buttons {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 5px;
+    .repository-toggle,
+    .dashboard-sort__button {
+      min-height: 36px;
+      padding: 6px 10px;
     }
-    .repository-toggle { width: 100%; max-width: 100%; }
-    .dashboard-sort__buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .dashboard-sort__button { width: 100%; }
-    .core-board__metrics,
-    .member-card__stats { grid-template-columns: 1fr; }
-    .metric-group,
+    .repository-toggle--all { min-width: 76px; }
+    .members-table-head { display: none; }
+    .core-board__metrics { grid-template-columns: 1fr; }
+    .metric-group { border-right: 0; border-bottom: 1px solid var(--hairline); }
+    .metric-group:last-child { border-bottom: 0; }
+    .member-card { grid-template-columns: 1fr; gap: 10px; padding-block: 14px; }
+    .member-card:hover { background: transparent; }
+    .member-card__detail { grid-column: 1; }
+    .member-card__stats {
+      grid-template-columns: 1fr;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+    }
     .member-stat-group {
-      grid-template-rows: auto minmax(0, 1fr);
       border-right: 0;
       border-bottom: 1px solid var(--hairline);
     }
-    .metric-group:last-child,
     .member-stat-group:last-child { border-bottom: 0; }
-    .metric-group > h4,
-    .member-stat-group > h5 {
-      min-height: 28px;
-      padding: var(--space-xs) var(--space-sm);
+    .member-stat-group__mobile-title {
+      display: block;
+      margin: 0;
+      padding: 4px 10px;
       border-bottom: 1px solid var(--hairline);
+      color: var(--ink-subtle);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
     }
+    .member-stat {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      min-height: 40px;
+      padding: 7px 10px;
+      border-right: 1px solid var(--hairline);
+      border-radius: 0;
+    }
+    .member-stat:last-child { border-right: 0; }
+    .member-stat__label { display: inline; }
+    .member-stat small { width: 100%; }
+  }
+
+  @media (max-width: 520px) {
     .is-issue-group .metric-group__items,
+    .is-issue-group .member-stat-group__items {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .is-pr-group .metric-group__items,
-    .is-issue-group .member-stat-group__items,
-    .is-pr-group .member-stat-group__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .core-metric:nth-child(2n),
-    .member-stat:nth-child(2n) { border-right: 0; }
-    .core-metric { min-height: 96px; }
-    .core-metric strong { font-size: 2rem; }
-    .core-metric:nth-child(2n) .activity-popover,
-    .member-stat:nth-child(2n) .activity-popover { right: var(--space-sm); left: auto; }
+    .is-pr-group .member-stat-group__items {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .is-pr-group .core-metric:nth-child(2n),
+    .is-pr-group .member-stat:nth-child(2n) { border-right: 0; }
+    .is-pr-group .core-metric:nth-child(-n+2),
+    .is-pr-group .member-stat:nth-child(-n+2) { border-bottom: 1px solid var(--hairline); }
+    .core-metric { min-height: 66px; padding: 10px 10px; }
+    .core-metric strong { font-size: 1.4rem; }
+    .activity-popover,
+    .is-pr-group .metric-group__items > :last-child .activity-popover,
+    .is-total-group .metric-group__items > :last-child .activity-popover,
+    .is-pr-group .member-stat-group__items > :last-child .activity-popover,
+    .is-total-group .member-stat-group__items > :last-child .activity-popover {
+      position: fixed;
+      top: auto;
+      right: 12px;
+      bottom: 12px;
+      left: 12px;
+      z-index: 60;
+      width: auto;
+      max-height: 52vh;
+    }
   }
 </style>

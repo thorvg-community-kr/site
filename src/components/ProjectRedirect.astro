@@ -1,12 +1,12 @@
 ---
-const { target } = Astro.props as { target: string };
+const { target, label = '페이지로 이동' } = Astro.props as { target: string; label?: string };
 ---
 <!doctype html>
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
-    <title>Project로 이동</title>
+    <title>{label}</title>
     <script is:inline define:vars={{ target }}>
       const destination = new URL(target, window.location.origin);
       destination.search = window.location.search;
@@ -16,6 +16,6 @@ const { target } = Astro.props as { target: string };
     <noscript><meta http-equiv="refresh" content={`0;url=${target}`} /></noscript>
   </head>
   <body>
-    <a href={target}>Project로 이동</a>
+    <a href={target}>{label}</a>
   </body>
 </html>

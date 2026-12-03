@@ -4,25 +4,33 @@ const base = import.meta.env.BASE_URL;
 <footer class="footer">
   <div class="container">
     <div class="footer__grid">
-      <div class="footer__col">
-        <h3>ThorVG</h3>
-        <a href="https://www.thorvg.org" target="_blank" rel="noopener noreferrer" aria-label="ThorVG 공식 사이트 새 창">공식 사이트</a>
-        <a href="https://github.com/thorvg/thorvg" target="_blank" rel="noopener noreferrer" aria-label="ThorVG GitHub 새 창">GitHub</a>
+      <div class="footer__brand-col">
+        <div class="footer__brand">
+          <img class="org-logo footer__logo" src={base + 'org-logo.svg'} alt="" width="18" height="20" aria-hidden="true" />
+          <span>Korea Community</span>
+        </div>
+        <p class="footer__tagline">ThorVG 대한민국 개발자 커뮤니티</p>
       </div>
       <div class="footer__col">
-        <h3>OSSCA</h3>
-        <a href="https://www.contribution.ac/2026ossca" target="_blank" rel="noopener noreferrer" aria-label="OSSCA 2026 새 창">OSSCA 2026</a>
-      </div>
-      <div class="footer__col">
-        <h3>바로가기</h3>
-        <a href={base + 'issues'}>Issues</a>
+        <h3>커뮤니티</h3>
+        <a href={base + 'wiki/'}>Wiki</a>
         <a href={base + 'blog'}>Blog</a>
-        <a href={base + 'assignments'}>Assignments</a>
-        <a href={base + 'playground'}>Playground</a>
-        <a href={base + 'schedule'}>Schedule</a>
-        <a href={base + 'thorvg'}>ThorVG</a>
+        <a href={base + 'issues'}>Issues</a>
+        <a href={base + 'project/'}>Project</a>
+      </div>
+      <div class="footer__col">
+        <h3>자료</h3>
+        <a href={base + 'thorvg'}>ThorVG 자료 &amp; Diff</a>
+        <a href={base + 'archive/'}>OSSCA 2026</a>
+      </div>
+      <div class="footer__col">
+        <h3>외부 링크</h3>
+        <a href="https://www.thorvg.org/" target="_blank" rel="noopener noreferrer" aria-label="ThorVG 공식 사이트 새 창">ThorVG 공식 사이트</a>
+        <a href="https://github.com/thorvg/thorvg" target="_blank" rel="noopener noreferrer" aria-label="ThorVG GitHub 새 창">ThorVG GitHub</a>
+        <a href="https://github.com/thorvg-community-kr/site" target="_blank" rel="noopener noreferrer" aria-label="ThorVG Korea Community GitHub 새 창">Community GitHub</a>
+        <a href="https://github.com/thorvg-community-kr/site/discussions" target="_blank" rel="noopener noreferrer" aria-label="ThorVG Korea Community Discussions 새 창">GitHub Discussions</a>
       </div>
     </div>
-    <p class="footer__credit">OSSCA 2026 ThorVG 팀의 학습과 기여 기록입니다.</p>
+    <p class="footer__credit">ThorVG Korea Community</p>
   </div>
 </footer>

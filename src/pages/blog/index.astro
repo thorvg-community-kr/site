@@ -14,15 +14,15 @@ const seriesIndex = createSeriesIndex(posts.filter(({ data }) => !data['no-serie
   title: post.data.title,
   heading: extractSeriesHeading(post.body),
 })));
-const series = [...new Set(seriesIndex.values())];
+const series = [...new Set(seriesIndex.values())].filter(
+  (item) => item.entries.length > 1 || item.children.some((child) => child.type === 'series')
+);
 ---
 <PostListing
   posts={visiblePosts}
   series={series}
   title="블로그"
   active="blog"
-  eyebrow="학습 기록"
-  lede="ThorVG 학습 내용과 오픈소스 기여 경험, 그리고 다양한 이야기를 나눕니다."
   categoryLabel="블로그"
   itemLabel="글"
   writeLabel="글쓰기"

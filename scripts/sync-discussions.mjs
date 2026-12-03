@@ -86,7 +86,7 @@ async function fetchDiscussions(token, repository) {
       headers: {
         authorization: `Bearer ${token}`,
         'content-type': 'application/json',
-        'user-agent': 'ossca-thorvg-site',
+        'user-agent': 'thorvg-community-kr-site',
       },
       body: JSON.stringify({ query, variables: { owner, name, after } }),
     });
@@ -108,7 +108,7 @@ async function fetchDiscussions(token, repository) {
 
 export async function syncDiscussions({
   token = process.env.GITHUB_TOKEN,
-  repository = process.env.GITHUB_REPOSITORY || 'OSSCA-thorvg/site',
+  repository = process.env.GITHUB_REPOSITORY || 'thorvg-community-kr/site',
   category = process.env.BLOG_DISCUSSION_CATEGORY || 'Blog',
 } = {}) {
   if (!token) throw new Error('GITHUB_TOKEN is required to synchronize blog discussions.');

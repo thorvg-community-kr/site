@@ -1,136 +1,268 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import CoreProgressDashboard from '../components/CoreProgressDashboard.astro';
 import liveIssues from '../data/live-issues.json';
 import { hasAssignmentTag } from '../lib/post-sections.js';
-import { deriveSummary } from '../lib/summary.js';
 
 const base = import.meta.env.BASE_URL;
-const featuredIssues = liveIssues.issues.slice(0, 4);
-const posts = (await getCollection(
+
+const blogPosts = (await getCollection(
   'blog',
   ({ data }) => !data.draft && !data['no-blog'] && !hasAssignmentTag(data.tags)
-))
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-  .slice(0, 3);
-const postSummary = (post: (typeof posts)[number]) =>
-  post.data.summary || deriveSummary(post.body ?? '');
+)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
-const statusLabels: Record<string, string> = {
-  todo: '대기',
-  'in-progress': '진행 중',
-  done: '완료',
-  open: '열림',
-  merged: '병합',
-  closed: '닫힘',
-  draft: '초안',
+const wikiEntries = (await getCollection('wiki', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime() || a.data.order - b.data.order);
+
+const featuredIssues = liveIssues.issues.slice(0, 4);
+
+interface CategoryItem {
+  name: string;
+  href: string;
+  desc: string;
+  count: string;
+  tone: 'strong' | 'medium' | 'subtle';
+}
+
+const categories: CategoryItem[] = [
+  {
+    name: 'Wiki',
+    href: base + 'wiki/',
+    desc: '엔진 내부 분석 자료',
+    count: String(wikiEntries.length),
+    tone: 'strong',
+  },
+  {
+    name: 'Blog',
+    href: base + 'blog',
+    desc: '자유 게시판',
+    count: String(blogPosts.length),
+    tone: 'strong',
+  },
+  {
+    name: 'Issues',
+    href: base + 'issues',
+    desc: 'ThorVG 이슈 미러',
+    count: String(liveIssues.issues.length),
+    tone: 'medium',
+  },
+  {
+    name: 'Project',
+    href: base + 'project/',
+    desc: 'ThorVG 응용 프로젝트 모음',
+    count: '8',
+    tone: 'medium',
+  },
+  {
+    name: 'Archive',
+    href: base + 'archive/',
+    desc: '지난 이벤트들',
+    count: '2026',
+    tone: 'subtle',
+  },
+  {
+    name: 'Resources',
+    href: base + 'thorvg',
+    desc: 'ThorVG 관련 링크 모음',
+    count: '도구',
+    tone: 'subtle',
+  },
+];
+
+interface LatestItem {
+  kind: 'blog' | 'wiki' | 'issue';
+  categoryLabel: string;
+  pinned?: boolean;
+  featuredIssue?: boolean;
+  href: string;
+  external?: boolean;
+  title: string;
+  meta: string;
+  author: string;
+  authorHref?: string;
+  avatar?: string;
+  date: Date;
+}
+
+const isNotice = (title: string, tags: string[]) =>
+  title.startsWith('[공지]') || tags.some((tag) => /^notice|공지$/i.test(tag));
+
+const latestBlog: LatestItem[] = blogPosts.slice(0, 5).map((post) => {
+  const pinned = isNotice(post.data.title, post.data.tags);
+  return {
+    kind: 'blog',
+    categoryLabel: pinned ? '공지' : 'Blog',
+    pinned,
+    href: base + 'blog/' + post.id,
+    title: post.data.title,
+    meta: post.data.tags.slice(0, 2).map((t) => `#${t}`).join(' '),
+    author: `@${post.data.github}`,
+    authorHref: `https://github.com/${post.data.github}`,
+    avatar: `https://github.com/${post.data.github}.png?size=64`,
+    date: post.data.date,
+  };
+});
+
+const latestWiki: LatestItem[] = wikiEntries.slice(0, 6).map((entry) => ({
+  kind: 'wiki',
+  categoryLabel: 'Wiki',
+  href: base + 'wiki/' + entry.data.wikiSlug + '/',
+  title: entry.data.title,
+  meta: entry.data.tags.slice(0, 2).map((t) => `#${t}`).join(' '),
+  author: `@${entry.data.github}`,
+  authorHref: `https://github.com/${entry.data.github}`,
+  avatar: `https://github.com/${entry.data.github}.png?size=64`,
+  date: entry.data.date,
+}));
+
+const latestIssues: LatestItem[] = featuredIssues.map((issue) => {
+  const updated = issue.updatedAt ? new Date(issue.updatedAt) : new Date(0);
+  const repoShort = issue.repo.split('/')[1] || issue.repo;
+  return {
+    kind: 'issue',
+    categoryLabel: 'Issues',
+    featuredIssue: true,
+    href: `https://github.com/${issue.repo}/issues/${issue.number}`,
+    external: true,
+    title: issue.title,
+    meta: `${repoShort} #${issue.number}`,
+    author: issue.assignee ? `@${issue.assignee}` : repoShort,
+    authorHref: issue.assignee ? `https://github.com/${issue.assignee}` : undefined,
+    avatar: issue.assignee ? `https://github.com/${issue.assignee}.png?size=64` : undefined,
+    date: Number.isNaN(updated.getTime()) ? new Date(0) : updated,
+  };
+});
+
+const latestItems: LatestItem[] = [...latestBlog, ...latestWiki, ...latestIssues].sort((a, b) => {
+  if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+  return b.date.getTime() - a.date.getTime();
+});
+
+const formatShortDate = (date: Date) => {
+  if (!date.getTime()) return '';
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}.${m}.${d}`;
 };
-const issueUrl = (issue: Record<string, string>) =>
-  `https://github.com/${issue.repo}/issues/${issue.number}`;
-const formatDate = (date: Date) =>
-  date.toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
 ---
-<Base title="홈" active="home">
-  <section class="home-intro">
-    <div class="container home-intro__inner">
-      <lottie-player
-        class="home-intro__mark"
-        src={base + 'lottie/thorvg-mark.json'}
-        alt=""
-        autoplay
-        loop
-        data-lottie-mark
-        aria-hidden="true"
-      ></lottie-player>
-      <div>
-        <p class="eyebrow">Open Source Contribution Academy 2026</p>
-        <h1 class="home-intro__title">ThorVG × OSSCA 2026</h1>
-        <p class="home-intro__description">
-          ThorVG는 SVG와 Lottie를 포함한 벡터 그래픽을 직접 구성하고, 다양한 환경에서 렌더링할 수 있는 경량 오픈소스 엔진입니다.
-          함께 ThorVG에 기여해봅시다!
+<Base active="home">
+  <section class="section devtalk-home">
+    <div class="container">
+      <h1 class="sr-only">ThorVG Korea Community</h1>
+
+      <div class="devtalk-intro">
+        <p class="devtalk-intro__copy">
+          ThorVG 개발과 오픈소스 기여를 위한 개발자 공간입니다. 공식 문서와 이슈 확인은 상단 메뉴를 이용해 주세요.{' '}
+          <a class="inline-link" href={base + 'blog/blog-writing-guide'}>글 작성 안내</a>
         </p>
+        <a
+          class="btn btn--primary"
+          href="https://github.com/thorvg-community-kr/site/discussions/new?category=blog"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub Discussion에서 새 블로그 글쓰기 (새 창)"
+        >글쓰기</a>
       </div>
-    </div>
-  </section>
 
-  <section class="home-dashboard" aria-label="OSSCA 활동 대시보드">
-    <div class="container">
-      <CoreProgressDashboard scope="all" headingLevel="h2" />
-    </div>
-    <div class="container home-dashboard__grid">
-      <section class="dashboard-panel" aria-labelledby="recent-issues-title">
-        <header class="dashboard-panel__header">
-          <h2 id="recent-issues-title">최근 업데이트 이슈</h2>
-          <a href={base + 'issues'}>전체 보기</a>
-        </header>
-        <div class="dashboard-list">
-          {featuredIssues.map((issue) => (
-            <a
-              class="home-issue"
-              href={issueUrl(issue)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-featured-issue="true"
-            >
-              <span class="home-issue__num">{issue.repo.split('/')[1]} #{issue.number}</span>
-              <span class="home-issue__body">
-                <span class="home-issue__title">{issue.title}</span>
-                <span class="home-issue__meta">
-                  <span class={`status status--${issue.status}`}>
-                    {statusLabels[issue.status] ?? issue.status}
+      <div class="devtalk-grid">
+        <section class="devtalk-col" aria-labelledby="home-categories-title">
+          <header class="devtalk-col__head">
+            <h2 id="home-categories-title">Category</h2>
+            <span>Topics</span>
+          </header>
+
+          <ul class="category-list" id="home-categories">
+            {categories.map((cat) => (
+              <li class:list={['category-row', `category-row--${cat.tone}`]}>
+                <a class="category-row__link" href={cat.href}>
+                  <span class="category-row__body">
+                    <span class="category-row__name">{cat.name}</span>
+                    <span class="category-row__desc">{cat.desc}</span>
                   </span>
-                  {issue.assignee && <span class="home-issue__assignee">@{issue.assignee}</span>}
-                </span>
-              </span>
-              <span class="sr-only">(새 창)</span>
-            </a>
-          ))}
-        </div>
-      </section>
+                  <span class="category-row__count">{cat.count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section class="dashboard-panel" aria-labelledby="recent-posts-title">
-        <header class="dashboard-panel__header">
-          <h2 id="recent-posts-title">최근 블로그 글</h2>
-          <a href={base + 'blog'}>전체 보기</a>
-        </header>
-        <div class="dashboard-list">
-          {posts.map((post) => (
-            <article
-              class="home-post"
-              data-recent-post="true"
-              data-date={post.data.date.getTime()}
-            >
-              <a class="home-post__title" href={base + 'blog/' + post.id}>{post.data.title}</a>
-              <p class="home-post__summary">{postSummary(post)}</p>
-              <div class="home-post__meta">
-                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-                <a
-                  href={`https://github.com/${post.data.github}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`@${post.data.github} GitHub 프로필 (새 창)`}
-                >@{post.data.github}</a>
-              </div>
-            </article>
-          ))}
-          {posts.length === 0 && <p class="empty-state home-empty">아직 공개된 블로그 글이 없습니다.</p>}
-        </div>
-      </section>
-    </div>
-  </section>
+        <section class="devtalk-col" aria-labelledby="home-latest-title">
+          <header class="devtalk-col__head">
+            <h2 id="home-latest-title">Latest</h2>
+            <span>Date</span>
+          </header>
 
-  <section class="section" aria-label="ThorVG 자료 바로 가기">
-    <div class="container">
-      <a class="link-card" href={base + 'thorvg'}>
-        <span class="link-card__title">ThorVG 자료</span>
-        <span class="link-card__desc">개발과 기여에 필요한 공식 문서와 도구 모음을 확인합니다.</span>
-      </a>
+          <div class="latest-list" id="home-latest">
+            {latestItems.map((item) => (
+              <article
+                class:list={['latest-row', { 'latest-row--pinned': item.pinned }]}
+                data-recent-post={item.kind === 'blog' ? 'true' : undefined}
+                data-date={item.date.getTime()}
+              >
+                <div class="latest-row__avatar" aria-hidden="true">
+                  {item.avatar ? (
+                    <img
+                      src={item.avatar}
+                      alt=""
+                      width="28"
+                      height="28"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                    />
+                  ) : (
+                    <span class="latest-row__monogram">#</span>
+                  )}
+                </div>
+
+                <div class="latest-row__main">
+                  <a
+                    class="latest-row__title"
+                    href={item.href}
+                    target={item.external ? '_blank' : undefined}
+                    rel={item.external ? 'noopener noreferrer' : undefined}
+                    data-featured-issue={item.featuredIssue ? 'true' : undefined}
+                  >
+                    {item.title}
+                    {item.external && <span class="sr-only"> (새 창)</span>}
+                  </a>
+                  <div class="latest-row__sub">
+                    <span class="latest-row__cat">
+                      <span class="latest-row__cat-mark" aria-hidden="true"></span>
+                      {item.categoryLabel}
+                    </span>
+                    {item.meta && <span class="latest-row__meta">{item.meta}</span>}
+                    {item.authorHref ? (
+                      <a
+                        class="latest-row__author"
+                        href={item.authorHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${item.author} GitHub 프로필 (새 창)`}
+                      >{item.author}</a>
+                    ) : (
+                      <span class="latest-row__author">{item.author}</span>
+                    )}
+                  </div>
+                </div>
+
+                {item.date.getTime() > 0 && (
+                  <time class="latest-row__date" datetime={item.date.toISOString()}>
+                    {formatShortDate(item.date)}
+                  </time>
+                )}
+              </article>
+            ))}
+          </div>
+
+          <footer class="devtalk-col__foot">
+            <a href={base + 'blog'}>Blog →</a>
+            <a href={base + 'wiki/'}>Wiki →</a>
+            <a href={base + 'issues'}>Issues →</a>
+          </footer>
+        </section>
+      </div>
     </div>
   </section>
 </Base>

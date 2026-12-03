@@ -589,9 +589,9 @@ import GradientLabHeader from './GradientLabHeader.astro';
         { element: centerLabel, anchor: sampleCircle, text: 'P를 지나는 원의 중심', visible: phase === 3 && result.valid },
         { element: radiusLabel, anchor: { x: (sampleCircle.x + points.sample.x) / 2, y: (sampleCircle.y + points.sample.y) / 2 }, text: 'P까지 거리 = 반지름', visible: phase === 3 && result.valid },
       ]);
-      clampedOutput.textContent = result.valid ? clampedT.toFixed(3) : '—';
-      centerValue.textContent = result.valid ? `(${sampleCircle.x.toFixed(1)}, ${sampleCircle.y.toFixed(1)})` : '—';
-      radiusValue.textContent = result.valid ? sampleCircle.radius.toFixed(2) : '—';
+      clampedOutput.textContent = result.valid ? clampedT.toFixed(3) : '-';
+      centerValue.textContent = result.valid ? `(${sampleCircle.x.toFixed(1)}, ${sampleCircle.y.toFixed(1)})` : '-';
+      radiusValue.textContent = result.valid ? sampleCircle.radius.toFixed(2) : '-';
       circleValue.textContent = result.valid ? `${(distance(points.sample, sampleCircle) ** 2).toFixed(1)} = ${(sampleCircle.radius ** 2).toFixed(1)}` : '실근 없음';
 
       let previewColor = stopColors[stopColors.length - 1];
@@ -609,7 +609,7 @@ import GradientLabHeader from './GradientLabHeader.astro';
       startOutput.textContent = `(${Math.round(points.focal.x)}, ${Math.round(points.focal.y)}) / ${Math.round(fr)}`;
       endOutput.textContent = `(${Math.round(points.center.x)}, ${Math.round(points.center.y)}) / ${Math.round(r)}`;
       tOutput.textContent = result.valid ? result.t.toFixed(3) : 'invalid';
-      indexOutput.textContent = result.valid ? String(Math.round(clampedT * 1023)) : '—';
+      indexOutput.textContent = result.valid ? String(Math.round(clampedT * 1023)) : '-';
       sampleColor.style.background = previewColor;
 
       if (rerender) scheduleRender();

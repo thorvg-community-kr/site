@@ -41,20 +41,37 @@ const normalizeParts = (parts) => {
 
 const postDirectory = (postId = '') => postId.split('/').slice(0, -1).join('/');
 
-export function resolveBlogMediaUrl(src = '', postId = '', base = '/') {
+const CONTENT_MOUNTS = [
+  { marker: '/src/content/blog/', assetPrefix: 'blog-assets' },
+  { marker: '/src/content/wiki/', assetPrefix: 'wiki-assets' },
+  { marker: '/src/content/archive/', assetPrefix: 'archive-assets' },
+];
+
+export function resolveContentMediaUrl(src = '', postId = '', base = '/', assetPrefix = 'blog-assets') {
   if (!src || isExternal(src)) return src;
   if (src.startsWith('/')) return withBase(src, base);
 
   const { pathname, suffix } = splitUrl(src);
   const normalized = normalizeParts([...postDirectory(postId).split('/'), ...pathname.split('/')]);
   if (!normalized) return src;
-  return withBase(`blog-assets/${normalized}${suffix}`, base);
+  return withBase(`${assetPrefix}/${normalized}${suffix}`, base);
+}
+
+export function resolveBlogMediaUrl(src = '', postId = '', base = '/') {
+  return resolveContentMediaUrl(src, postId, base, 'blog-assets');
 }
 
 export function resolveBlogMediaUrlFromFile(src = '', filePath = '', base = '/') {
   if (!src || isExternal(src) || src.startsWith('/')) return resolveBlogMediaUrl(src, '', base);
 
   const normalizedPath = filePath.split('\\').join('/');
+  for (const mount of CONTENT_MOUNTS) {
+    if (normalizedPath.includes(mount.marker)) {
+      const relativeFile = normalizedPath.split(mount.marker).pop() ?? '';
+      const postId = relativeFile.replace(/\.(?:md|mdx)$/i, '');
+      return resolveContentMediaUrl(src, postId, base, mount.assetPrefix);
+    }
+  }
   const relativeFile = normalizedPath.split('/src/content/blog/').pop() ?? '';
   const postId = relativeFile.replace(/\.(?:md|mdx)$/i, '');
   return resolveBlogMediaUrl(src, postId, base);

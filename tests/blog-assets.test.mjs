@@ -37,10 +37,22 @@ test('blog series links resolve to generated pages', async () => {
   }
 });
 
-test('blog TMath players reference existing assets', async () => {
-  for await (const page of pages(new URL('blog/', dist))) {
+test('wiki navigation, cross-links, TMath players, and media assets resolve to generated files', async () => {
+  let wikiPageCount = 0;
+  let tmathPlayerCount = 0;
+
+  for await (const page of pages(new URL('wiki/', dist))) {
+    wikiPageCount += 1;
     const html = await readFile(page, 'utf8');
+
+    for (const [tag] of html.matchAll(/<a\b[^>]*data-wiki-topic[^>]*>/g)) {
+      const href = attribute(tag, 'href');
+      assert.ok(href, `${page.pathname}: wiki link needs href`);
+      await checkLocal(href, page, true);
+    }
+
     for (const [player] of html.matchAll(/<tmath-player\b[^>]*>[\s\S]*?<\/tmath-player>/g)) {
+      tmathPlayerCount += 1;
       const tag = player.slice(0, player.indexOf('>') + 1);
       const scene = attribute(tag, 'data-scene');
       const source = attribute(tag, 'data-source');
@@ -49,5 +61,17 @@ test('blog TMath players reference existing assets', async () => {
       await checkLocal(poster, page);
       if (source) await checkLocal(source, page);
     }
+
+    for (const [img] of html.matchAll(/<img\b[^>]*>/g)) {
+      const src = attribute(img, 'src');
+      if (src) await checkLocal(src, page);
+    }
+
+    for (const [, pdf] of html.matchAll(/data-pdf-url="([^"]+)"/g)) {
+      await checkLocal(pdf, page);
+    }
   }
+
+  assert.ok(wikiPageCount >= 21, `expected wiki index + 20 docs, got ${wikiPageCount}`);
+  assert.ok(tmathPlayerCount > 0, 'wiki docs must contain TMath players');
 });

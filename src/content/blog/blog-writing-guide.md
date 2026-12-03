@@ -26,7 +26,7 @@ draft: false
 - 오픈소스 기여를 준비하면서 정리한 메모
 - 자신의 블로그 글 공유
 
-글이 짧아도 전혀 괜찮습니다. 나중에 본인이나 다른 멘티분이 빠르게 참고할 수 있다면
+글이 짧아도 전혀 괜찮습니다. 나중에 본인이나 다른 커뮤니티 개발자분이 빠르게 참고할 수 있다면
 그것만으로 충분합니다.
 
 ### Discussion에서 글쓰기
@@ -36,7 +36,7 @@ draft: false
 
 ![](./blog-writing-guide/image-0.png)
 
-GitHub의 [Site 저장소 Discussions](https://github.com/OSSCA-thorvg/site/discussions)에서
+GitHub의 [Site 저장소 Discussions](https://github.com/thorvg-community-kr/site/discussions)에서
 `New discussion` 버튼을 누르고 `Blog` 카테고리를 선택하시거나, 블로그 목록의 `글쓰기`
 버튼을 눌러 작성 화면을 여실 수 있습니다. 
 
@@ -332,8 +332,8 @@ PR 설명에는 글의 목적을 짧게 적어 주시면 충분합니다.
 </details>
 
 기능 추가 아이디어나 불편한 점이 있다면 언제든
-[이슈](https://github.com/OSSCA-thorvg/site/issues/new)로 알려 주세요.
-[Site 저장소](https://github.com/OSSCA-thorvg/site)에 직접 기여해 주셔도 좋습니다.
+[이슈](https://github.com/thorvg-community-kr/site/issues/new)로 알려 주세요.
+[Site 저장소](https://github.com/thorvg-community-kr/site)에 직접 기여해 주셔도 좋습니다.
 읽어 주셔서 감사합니다.
 
 

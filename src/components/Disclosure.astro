@@ -6,22 +6,19 @@ interface Props {
 
 const { title, open = false } = Astro.props;
 const codeTitle = title.match(/^코드 보기\s*[:：]\s*(.+)$/);
+const displayTitle = (codeTitle ? codeTitle[1] : title).replace(/\s+—\s+/g, ': ');
 ---
 
 <details class="mdx-disclosure" open={open}>
-  <summary>
-    <svg class="mdx-disclosure__symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  <summary class="mdx-disclosure__summary">
+    <svg class="mdx-disclosure__chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
-    <span class="mdx-disclosure__title">
-      {codeTitle && <span class="sr-only">코드 보기: </span>}
-      {codeTitle ? codeTitle[1] : title}
-    </span>
-    <span class="mdx-disclosure__toggle" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-        <path class="mdx-disclosure__vertical" d="M8 3v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-      </svg>
+    {codeTitle && <span class="mdx-disclosure__kind">코드</span>}
+    <span class="mdx-disclosure__title">{displayTitle}</span>
+    <span class="mdx-disclosure__state" aria-hidden="true">
+      <span class="mdx-disclosure__state-open">펼치기</span>
+      <span class="mdx-disclosure__state-close">접기</span>
     </span>
   </summary>
   <div class="mdx-disclosure__content">
@@ -32,57 +29,137 @@ const codeTitle = title.match(/^코드 보기\s*[:：]\s*(.+)$/);
 <style>
   .mdx-disclosure {
     min-width: 0;
-    margin-block: var(--space-xl);
-    border-block: 1px solid var(--hairline);
-    background: transparent;
+    margin-block: var(--space-lg);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    background: var(--canvas);
+    transition: border-color var(--dur-micro) var(--ease-out);
   }
 
-  .mdx-disclosure > summary {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) 32px;
+  .mdx-disclosure:hover,
+  .mdx-disclosure[open] {
+    border-color: var(--hairline-strong);
+  }
+
+  .mdx-disclosure__summary {
+    display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    min-height: 64px;
-    padding: 14px 4px;
-    border-radius: var(--radius-sm);
+    gap: 9px;
+    min-height: 44px;
+    padding: 9px 14px;
     color: var(--ink);
     cursor: pointer;
     list-style: none;
+    user-select: none;
+    transition: background-color var(--dur-micro) var(--ease-out);
   }
 
-  .mdx-disclosure > summary::marker { content: ''; }
-  .mdx-disclosure > summary::-webkit-details-marker { display: none; }
-  .mdx-disclosure > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
-  .mdx-disclosure__symbol { color: var(--ink-subtle); transition: color var(--dur-micro) var(--ease-out); }
-  .mdx-disclosure__title { min-width: 0; font-size: 0.9375rem; font-weight: 550; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
-  .mdx-disclosure__toggle { display: grid; width: 32px; height: 32px; place-items: center; border-radius: var(--radius-sm); background: var(--surface-1); color: var(--ink-muted); transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
-  .mdx-disclosure__vertical { transform-origin: 8px 8px; transition: transform var(--dur-move) var(--ease-out); }
-  .mdx-disclosure > summary:hover .mdx-disclosure__symbol,
-  .mdx-disclosure[open] .mdx-disclosure__symbol { color: var(--primary); }
-  .mdx-disclosure > summary:hover .mdx-disclosure__toggle,
-  .mdx-disclosure > summary:focus-visible .mdx-disclosure__toggle { background: var(--primary-subtle); color: var(--primary); }
-  .mdx-disclosure[open] .mdx-disclosure__vertical { transform: scaleY(0); }
+  .mdx-disclosure__summary::marker { content: ''; }
+  .mdx-disclosure__summary::-webkit-details-marker { display: none; }
 
-  .mdx-disclosure__content { min-width: 0; padding: 4px 4px 24px 36px; font-size: 1rem; }
-  .mdx-disclosure[open] .mdx-disclosure__content { animation: disclosure-reveal var(--dur-move) var(--ease-out); }
+  .mdx-disclosure__summary:hover {
+    background: var(--surface-1);
+  }
+
+  .mdx-disclosure[open] > .mdx-disclosure__summary {
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .mdx-disclosure__summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+    border-radius: var(--radius-xs);
+  }
+
+  .mdx-disclosure__chevron {
+    flex: none;
+    color: var(--ink-subtle);
+    transform: rotate(0deg);
+    transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+  }
+
+  .mdx-disclosure__summary:hover .mdx-disclosure__chevron,
+  .mdx-disclosure[open] > .mdx-disclosure__summary .mdx-disclosure__chevron {
+    color: var(--ink);
+  }
+
+  .mdx-disclosure[open] > .mdx-disclosure__summary .mdx-disclosure__chevron {
+    transform: rotate(90deg);
+  }
+
+  .mdx-disclosure__kind {
+    flex: none;
+    padding: 1px 6px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-xs);
+    background: var(--canvas);
+    color: var(--ink-subtle);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .mdx-disclosure__title {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 0.925rem;
+    font-weight: 600;
+    line-height: 1.45;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .mdx-disclosure__state {
+    flex: none;
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-subtle);
+    white-space: nowrap;
+  }
+
+  .mdx-disclosure__summary:hover .mdx-disclosure__state {
+    color: var(--ink);
+  }
+
+  .mdx-disclosure__state-close { display: none; }
+  .mdx-disclosure[open] > .mdx-disclosure__summary .mdx-disclosure__state-open { display: none; }
+  .mdx-disclosure[open] > .mdx-disclosure__summary .mdx-disclosure__state-close { display: inline; }
+
+  .mdx-disclosure__content {
+    min-width: 0;
+    padding: 16px 18px;
+    font-size: 0.96rem;
+    line-height: 1.78;
+  }
+
+  .mdx-disclosure[open] > .mdx-disclosure__content {
+    animation: disclosure-reveal var(--dur-micro) var(--ease-out);
+  }
+
   .mdx-disclosure__content > :global(:first-child) { margin-top: 0; }
   .mdx-disclosure__content > :global(:last-child) { margin-bottom: 0; }
+  .mdx-disclosure__content :global(pre) { margin-block: 1em; }
+  .mdx-disclosure__content :global(pre:last-child) { margin-bottom: 0; }
 
   @keyframes disclosure-reveal {
-    from { opacity: 0; transform: translateY(-4px); }
+    from { opacity: 0; transform: translateY(-2px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
   @media (max-width: 520px) {
-    .mdx-disclosure > summary { grid-template-columns: 18px minmax(0, 1fr) 28px; gap: 10px; padding-inline: 0; }
-    .mdx-disclosure__symbol { width: 18px; height: 18px; }
+    .mdx-disclosure__summary { padding: 9px 12px; gap: 7px; }
     .mdx-disclosure__title { font-size: 14px; }
-    .mdx-disclosure__toggle { width: 28px; height: 28px; }
-    .mdx-disclosure__content { padding: 4px 0 20px; }
+    .mdx-disclosure__state { display: none; }
+    .mdx-disclosure__content { padding: 14px 12px; font-size: 0.94rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .mdx-disclosure__symbol, .mdx-disclosure__toggle, .mdx-disclosure__vertical { transition: none; }
-    .mdx-disclosure[open] .mdx-disclosure__content { animation: none; }
+    .mdx-disclosure,
+    .mdx-disclosure__summary,
+    .mdx-disclosure__chevron { transition: none; }
+    .mdx-disclosure[open] > .mdx-disclosure__content { animation: none; }
   }
 </style>

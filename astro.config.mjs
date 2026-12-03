@@ -32,7 +32,7 @@ export default defineConfig({
       // runs again later to collect the same IDs for the table of contents.
       rehypePlugins: [
         rehypeHeadingIds,
-        [rehypeHeadingAnchors, { contentPath: 'src/content/blog/' }],
+        [rehypeHeadingAnchors, { contentPath: 'src/content/' }],
       ],
     }),
   },

@@ -1,0 +1,286 @@
+---
+import type { WikiSectionNode } from '../lib/wiki.js';
+
+interface Props {
+  tree: WikiSectionNode[];
+  totalCount: number;
+  currentSlug?: string;
+}
+
+const { tree, totalCount, currentSlug } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<aside class="wiki-sidebar wiki-explorer" aria-label="기술 위키 탐색">
+  <details class="wiki-explorer__drawer" data-wiki-explorer-drawer open>
+    <summary class="wiki-explorer__drawer-toggle">
+      <span>Explorer</span>
+      <span class="wiki-explorer__count">{totalCount}</span>
+    </summary>
+
+    <div class="wiki-sidebar__panel" data-wiki-sidebar-panel>
+      <div class="wiki-sidebar__top">
+        <a
+          class:list={['wiki-sidebar__home', { 'is-selected': !currentSlug }]}
+          href={base + 'wiki/'}
+          aria-current={!currentSlug ? 'page' : undefined}
+        >
+          <span>ThorVG Wiki</span>
+          <span class="wiki-sidebar__badge">{totalCount}</span>
+        </a>
+        <label class="wiki-sidebar__filter">
+          <span class="sr-only">위키 문서 빠른 찾기</span>
+          <input
+            type="search"
+            class="wiki-sidebar__search"
+            placeholder="문서 필터..."
+            data-wiki-sidebar-search
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <nav class="wiki-sidebar__nav" aria-label="위키 문서 트리">
+        {tree.map((section) => {
+          const hasCurrent = Boolean(
+            currentSlug && section.items.some((item) => item.wikiSlug === currentSlug)
+          );
+          return (
+            <details
+              class:list={['wiki-tree__section', { 'is-current': hasCurrent }]}
+              data-wiki-node={`section:${section.key}`}
+              open
+            >
+              <summary>
+                <svg class="wiki-tree__chevron" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="wiki-tree__section-title">{section.label}</span>
+              </summary>
+
+              <div class="wiki-tree__children">
+                {section.direct.length > 0 && (
+                  <ul class="wiki-tree__list">
+                    {section.direct.map((doc) => (
+                      <li data-wiki-link-item data-wiki-search-text={`${doc.title} ${doc.summary} ${doc.tags.join(' ')} ${section.label}`.toLowerCase()}>
+                        <a
+                          href={base + 'wiki/' + doc.wikiSlug + '/'}
+                          aria-current={doc.wikiSlug === currentSlug ? 'page' : undefined}
+                          data-wiki-topic={doc.title}
+                          title={doc.title}
+                        >
+                          <span>{doc.title}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {section.groups.map((group) => {
+                  const groupCurrent = Boolean(
+                    currentSlug && group.items.some((item) => item.wikiSlug === currentSlug)
+                  );
+                  return (
+                    <details
+                      class:list={['wiki-tree__group', { 'is-current': groupCurrent }]}
+                      data-wiki-node={`group:${section.key}/${group.name}`}
+                      open
+                    >
+                      <summary>
+                        <svg class="wiki-tree__chevron" width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <span class="wiki-tree__group-title">{group.name}</span>
+                      </summary>
+                      <ul class="wiki-tree__list">
+                        {group.items.map((doc) => (
+                          <li data-wiki-link-item data-wiki-search-text={`${doc.title} ${doc.summary} ${doc.tags.join(' ')} ${section.label} ${group.name}`.toLowerCase()}>
+                            <a
+                              href={base + 'wiki/' + doc.wikiSlug + '/'}
+                              aria-current={doc.wikiSlug === currentSlug ? 'page' : undefined}
+                              data-wiki-topic={doc.title}
+                              title={doc.title}
+                            >
+                              <span>{doc.title}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
+        <p class="wiki-sidebar__empty" data-wiki-sidebar-empty hidden>일치하는 문서가 없습니다.</p>
+      </nav>
+    </div>
+  </details>
+</aside>
+
+<script>
+  import {
+    decodeFragment,
+    findHeadingAlias,
+    findNavigationTarget,
+  } from '../lib/fragment-navigation.js';
+
+  const desktopQuery = window.matchMedia('(min-width: 981px)');
+  for (const drawer of document.querySelectorAll<HTMLDetailsElement>('[data-wiki-explorer-drawer]')) {
+    const syncDrawer = () => {
+      drawer.open = desktopQuery.matches;
+    };
+    syncDrawer();
+    desktopQuery.addEventListener('change', syncDrawer);
+  }
+
+  const panels = document.querySelectorAll<HTMLElement>('[data-wiki-sidebar-panel]');
+
+  for (const panel of panels) {
+    const nav = panel.querySelector<HTMLElement>('.wiki-sidebar__nav');
+    const search = panel.querySelector<HTMLInputElement>('[data-wiki-sidebar-search]');
+    const empty = panel.querySelector<HTMLElement>('[data-wiki-sidebar-empty]');
+    const nodes = [...panel.querySelectorAll<HTMLDetailsElement>('[data-wiki-node]')];
+    const items = [...panel.querySelectorAll<HTMLElement>('[data-wiki-link-item]')];
+    const storageKey = 'tvg-wiki-navigation';
+    const scrollKey = 'tvg-wiki-scroll';
+
+    const readScroll = () => {
+      try {
+        const value = sessionStorage.getItem(scrollKey);
+        const offset = value === null ? NaN : Number(value);
+        return Number.isFinite(offset) && offset >= 0 ? offset : null;
+      } catch {
+        return null;
+      }
+    };
+
+    let savedScroll = readScroll();
+    let positioned = false;
+    let saved: Record<string, boolean> = {};
+    try {
+      const value = JSON.parse(sessionStorage.getItem(storageKey) || '{}');
+      if (value && typeof value === 'object' && !Array.isArray(value)) saved = value;
+    } catch {}
+
+    for (const node of nodes) {
+      const key = node.dataset.wikiNode!;
+      if (node.classList.contains('is-current')) node.open = true;
+      else if (typeof saved[key] === 'boolean') node.open = saved[key];
+
+      node.addEventListener('toggle', () => {
+        if (search?.value.trim()) return;
+        try {
+          sessionStorage.setItem(
+            storageKey,
+            JSON.stringify(Object.fromEntries(nodes.map((item) => [item.dataset.wikiNode, item.open]))),
+          );
+        } catch {}
+      });
+    }
+
+    const filterSidebar = () => {
+      const q = (search?.value ?? '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      for (const item of items) {
+        const matches = !q || (item.dataset.wikiSearchText ?? '').includes(q);
+        item.hidden = !matches;
+        if (matches) visibleCount += 1;
+      }
+
+      for (const node of nodes) {
+        const hasVisible = [...node.querySelectorAll<HTMLElement>('[data-wiki-link-item]')].some(
+          (item) => !item.hidden,
+        );
+        node.hidden = !hasVisible;
+        if (q && hasVisible) node.open = true;
+      }
+
+      if (empty) empty.hidden = visibleCount > 0;
+    };
+
+    search?.addEventListener('input', filterSidebar);
+
+    const saveScroll = () => {
+      if (!positioned || !nav?.clientHeight) return;
+      savedScroll = nav.scrollTop;
+      try {
+        sessionStorage.setItem(scrollKey, String(savedScroll));
+      } catch {}
+    };
+
+    const restoreScroll = () => requestAnimationFrame(() => {
+      if (!nav?.clientHeight) return;
+      if (savedScroll !== null) {
+        nav.scrollTop = savedScroll;
+      } else {
+        const current = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+        if (current) {
+          const rect = current.getBoundingClientRect();
+          const viewport = nav.getBoundingClientRect();
+          if (rect.top < viewport.top || rect.bottom > viewport.bottom) {
+            nav.scrollTop += rect.top - viewport.top - (nav.clientHeight - rect.height) / 2;
+          }
+        }
+      }
+      positioned = true;
+      saveScroll();
+    });
+
+    nav?.addEventListener('scroll', saveScroll, { passive: true });
+    nav?.addEventListener('click', saveScroll, { capture: true });
+    window.addEventListener('pagehide', saveScroll);
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      savedScroll = readScroll();
+      restoreScroll();
+    });
+    if (nav) new ResizeObserver(restoreScroll).observe(nav);
+
+    const resolveDocumentFragment = () => {
+      const fragment = decodeFragment(window.location.hash);
+      if (!fragment) return;
+
+      const headingIds = [...document.querySelectorAll<HTMLElement>('.prose [id]')]
+        .map((heading) => heading.id)
+        .filter(Boolean);
+      const headingAlias = findHeadingAlias(fragment, headingIds);
+      if (headingAlias) {
+        if (headingAlias !== fragment) {
+          const destination = new URL(window.location.href);
+          destination.hash = headingAlias;
+          window.location.replace(destination);
+        }
+        return;
+      }
+
+      const links = [...panel.querySelectorAll<HTMLAnchorElement>('a[data-wiki-topic]')]
+        .filter((link) => link.getAttribute('aria-current') !== 'page')
+        .map((link) => ({
+          label: link.dataset.wikiTopic || '',
+          href: link.href,
+        }));
+      const target = findNavigationTarget(fragment, links);
+      if (!target) return;
+
+      const destination = new URL(target, window.location.href);
+      const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      const destinationPath = destination.pathname.replace(/\/+$/, '') || '/';
+      if (destinationPath !== currentPath) {
+        const attemptKey = `tvg-fragment-navigation:${window.location.href}`;
+        try {
+          if (sessionStorage.getItem(attemptKey) === destination.href) return;
+          sessionStorage.setItem(attemptKey, destination.href);
+        } catch {
+          return;
+        }
+        window.location.replace(destination);
+      }
+    };
+
+    restoreScroll();
+    resolveDocumentFragment();
+    window.addEventListener('hashchange', resolveDocumentFragment);
+  }
+</script>

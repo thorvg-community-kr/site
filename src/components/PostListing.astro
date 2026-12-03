@@ -13,13 +13,16 @@ interface Props {
   posts: CollectionEntry<'blog'>[];
   series?: PostSeries[];
   title: string;
-  active: 'blog' | 'assignments';
-  eyebrow: string;
-  lede: string;
+  active: 'blog' | 'archive';
+  eyebrow?: string;
+  lede?: string;
   categoryLabel: string;
   itemLabel: string;
-  writeLabel: string;
-  writeAriaLabel: string;
+  writeLabel?: string;
+  writeAriaLabel?: string;
+  showWriteLink?: boolean;
+  backHref?: string;
+  backLabel?: string;
 }
 
 const {
@@ -27,12 +30,15 @@ const {
   series = [],
   title,
   active,
-  eyebrow,
-  lede,
+  eyebrow = '',
+  lede = '',
   categoryLabel,
   itemLabel,
-  writeLabel,
-  writeAriaLabel,
+  writeLabel = '글쓰기',
+  writeAriaLabel = 'GitHub Discussion에서 새 블로그 글쓰기',
+  showWriteLink = true,
+  backHref,
+  backLabel,
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const PAGE_SIZE = 12;
@@ -44,6 +50,11 @@ const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
   day: 'numeric',
   timeZone: 'UTC',
 });
+const lastCharCode = itemLabel.charCodeAt(itemLabel.length - 1);
+const subjectParticle =
+  lastCharCode >= 0xac00 && lastCharCode <= 0xd7a3 && (lastCharCode - 0xac00) % 28 === 0
+    ? '가'
+    : '이';
 ---
 <Base title={title} active={active}>
   <section class:list={['section', { 'section--blog-shell': series.length > 0 }]}>
@@ -54,129 +65,141 @@ const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
 
       <div class:list={{ 'blog-library__content': series.length > 0 }}>
         <div class="container">
-      <p class="eyebrow">{eyebrow}</p>
-      <div class="blog-heading">
-        <h1 class="page-title">{title}</h1>
-        <div class="blog-heading__actions">
-          <label class="blog-search"><span class="sr-only">글 검색</span>
-            <input class="search" id="f-search" type="search" placeholder="글 검색" aria-controls="post-grid" />
-          </label>
-          <a
-            class="btn btn--primary blog-write-link"
-            href="https://github.com/OSSCA-thorvg/site/discussions/new?category=blog"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${writeAriaLabel} (새 창)`}
-          >{writeLabel}</a>
-        </div>
-      </div>
-      <p class="lede">{lede}</p>
-
-      <nav class="blog-categories" aria-label={`${categoryLabel} 카테고리`}>
-        <span class="blog-categories__label">카테고리</span>
-        <button class="blog-category is-selected" type="button" data-tag="" aria-pressed="true">전체</button>
-        {tags.map((tag) => <button class="blog-category" type="button" data-tag={tag} aria-pressed="false">{tag}</button>)}
-      </nav>
-      <span
-        class="result-count blog-result-count"
-        id="b-count"
-        data-item-label={itemLabel}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >{posts.length}개 {itemLabel}</span>
-
-      <div class="card-grid" id="post-grid">
-        {posts.map((p) => {
-          const media = mediaByPost.get(p.id);
-          return (
-          <article
-            class="post-card"
-            data-date={p.data.date.getTime()}
-            data-year={p.data.date.getUTCFullYear()}
-            data-tags={JSON.stringify(p.data.tags)}
-            data-search={[
-              p.data.title,
-              p.data.summary || deriveSummary(p.body ?? ''),
-              ...p.data.tags,
-              p.data.github,
-            ].join(' ').toLowerCase()}
-          >
-            <a
-              class="post-card__link"
-              href={base + 'blog/' + p.id}
-              aria-label={`${p.data.title} 읽기`}
-            ></a>
-            <div class={`post-card__media ${media ? `post-card__media--${media.type}` : 'post-card__media--fallback'}`}>
-              {media ? (
-                media.type === 'lottie' ? (
-                  <lottie-player
-                    src={resolveBlogMediaUrl(media.src, p.id, base)}
-                    data-blog-lottie
-                    autoplay
-                    loop
-                    aria-label={media.alt || `${categoryLabel} Lottie 대표 이미지`}
-                  ></lottie-player>
-                ) : (
-                  <img
-                    src={resolveBlogThumbnail(p.id, media, base) ?? resolveBlogMediaUrl(media.src, p.id, base)}
-                    alt={media.alt}
-                    width="640"
-                    height="360"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )
-              ) : (
-                <img class="post-card__fallback-mark" src={base + 'thorvg-mark.svg'} alt="" width="96" height="96" />
+          {backHref && backLabel && (
+            <a class="btn btn--ghost article-back" href={backHref}>← {backLabel}</a>
+          )}
+          {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+          <div class="blog-heading">
+            <h1 class="sr-only">{title}</h1>
+            <div class="blog-heading__actions">
+              <label class="blog-search"><span class="sr-only">글 검색</span>
+                <input class="search" id="f-search" type="search" placeholder="글 검색" aria-controls="post-grid" />
+              </label>
+              {showWriteLink && (
+                <a
+                  class="btn btn--primary blog-write-link"
+                  href="https://github.com/thorvg-community-kr/site/discussions/new?category=blog"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${writeAriaLabel} (새 창)`}
+                >{writeLabel}</a>
               )}
             </div>
-            <div class="post-card__meta">
-              <a
-                class="post-card__author"
-                href={`https://github.com/${p.data.github}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`@${p.data.github} GitHub 프로필 (새 창)`}
+          </div>
+          {lede && <p class="lede">{lede}</p>}
+
+          <nav class="blog-categories" aria-label={`${categoryLabel} 카테고리`}>
+            <button class="blog-category is-selected" type="button" data-tag="" aria-pressed="true">전체</button>
+            {tags.map((tag) => <button class="blog-category" type="button" data-tag={tag} aria-pressed="false">{tag}</button>)}
+            <span
+              class="result-count blog-result-count"
+              id="b-count"
+              data-item-label={itemLabel}
+              data-subject-particle={subjectParticle}
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >{posts.length}개 {itemLabel}</span>
+          </nav>
+
+          <div class="post-feed" id="post-grid">
+            {posts.map((p) => {
+              const media = mediaByPost.get(p.id);
+              const summary = p.data.summary || deriveSummary(p.body ?? '', 220);
+              return (
+              <article
+                class:list={['post-card', 'post-row', { 'post-row--with-media': Boolean(media) }]}
+                data-date={p.data.date.getTime()}
+                data-year={p.data.date.getUTCFullYear()}
+                data-tags={JSON.stringify(p.data.tags)}
+                data-search={[
+                  p.data.title,
+                  summary,
+                  ...p.data.tags,
+                  p.data.github,
+                ].join(' ').toLowerCase()}
               >
-                <img
-                  class="author-avatar"
-                  src={`https://github.com/${p.data.github}.png?size=80`}
-                  alt=""
-                  width="32"
-                  height="32"
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                />
-                <span class="post-card__author-copy">
-                  <span class="post-card__author-name">@{p.data.github}</span>
-                </span>
-              </a>
-              <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
-            </div>
-            <h2 class="post-card__heading">
-              <span class="post-card__title">{p.data.title}</span>
-            </h2>
-          </article>
-          );
-        })}
-      </div>
-      <p class="empty-state" id="b-empty" hidden>조건에 맞는 {itemLabel}이 없습니다.</p>
-      <nav
-        class="pagination"
-        id="post-pagination"
-        aria-label={`${categoryLabel} 페이지`}
-        aria-controls="post-grid"
-        data-page-size={PAGE_SIZE}
-        hidden
-      >
-        <button class="pagination__step" type="button" data-page-previous disabled>← 이전</button>
-        <span class="pagination__pages" data-page-buttons role="group" aria-label="페이지 선택"></span>
-        <span class="pagination__summary" data-page-summary aria-hidden="true"></span>
-        <button class="pagination__step" type="button" data-page-next disabled>다음 →</button>
-        <span class="sr-only" data-page-status role="status" aria-live="polite" aria-atomic="true"></span>
-      </nav>
+                <a
+                  class="post-card__link"
+                  href={base + 'blog/' + p.id}
+                  aria-label={`${p.data.title} 읽기`}
+                ></a>
+                <div class="post-row__main">
+                  <div class="post-card__meta">
+                    <a
+                      class="post-card__author"
+                      href={`https://github.com/${p.data.github}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`@${p.data.github} GitHub 프로필 (새 창)`}
+                    >
+                      <img
+                        class="author-avatar"
+                        src={`https://github.com/${p.data.github}.png?size=80`}
+                        alt=""
+                        width="24"
+                        height="24"
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                      />
+                      <span class="post-card__author-copy">
+                        <span class="post-card__author-name">@{p.data.github}</span>
+                      </span>
+                    </a>
+                    <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+                  </div>
+                  <h2 class="post-card__heading">
+                    <span class="post-card__title">{p.data.title}</span>
+                  </h2>
+                  {summary && <p class="post-row__excerpt">{summary}</p>}
+                  {p.data.tags.length > 0 && (
+                    <ul class="post-row__chips" aria-label="태그">
+                      {p.data.tags.slice(0, 4).map((tag) => <li><span class="chip">#{tag}</span></li>)}
+                    </ul>
+                  )}
+                </div>
+                {media && (
+                  <div class={`post-row__media post-row__media--${media.type}`}>
+                    {media.type === 'lottie' ? (
+                      <lottie-player
+                        src={resolveBlogMediaUrl(media.src, p.id, base)}
+                        data-blog-lottie
+                        autoplay
+                        loop
+                        aria-label={media.alt || `${categoryLabel} Lottie 대표 이미지`}
+                      ></lottie-player>
+                    ) : (
+                      <img
+                        src={resolveBlogThumbnail(p.id, media, base) ?? resolveBlogMediaUrl(media.src, p.id, base)}
+                        alt={media.alt}
+                        width="640"
+                        height="360"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                  </div>
+                )}
+              </article>
+              );
+            })}
+          </div>
+          <p class="empty-state" id="b-empty" hidden>조건에 맞는 {itemLabel}{subjectParticle} 없습니다.</p>
+          <nav
+            class="pagination"
+            id="post-pagination"
+            aria-label={`${categoryLabel} 페이지`}
+            aria-controls="post-grid"
+            data-page-size={PAGE_SIZE}
+            hidden
+          >
+            <button class="pagination__step" type="button" data-page-previous disabled>← 이전</button>
+            <span class="pagination__pages" data-page-buttons role="group" aria-label="페이지 선택"></span>
+            <span class="pagination__summary" data-page-summary aria-hidden="true"></span>
+            <button class="pagination__step" type="button" data-page-next disabled>다음 →</button>
+            <span class="sr-only" data-page-status role="status" aria-live="polite" aria-atomic="true"></span>
+          </nav>
         </div>
       </div>
     </div>
@@ -250,6 +273,7 @@ const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
     const pageStatus = pagination.querySelector<HTMLElement>('[data-page-status]')!;
     const pageSize = Number(pagination.dataset.pageSize) || 12;
     const itemLabel = count.dataset.itemLabel || '글';
+    const subjectParticle = count.dataset.subjectParticle || '이';
     let currentPage = pageFromUrl();
     let currentMatches = cards;
 
@@ -370,7 +394,7 @@ const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
       renderPagination(resetPage ? 'replace' : undefined);
 
       count.textContent = shown === 0
-        ? `0개 ${itemLabel} · 조건에 맞는 ${itemLabel}이 없습니다.`
+        ? `0개 ${itemLabel} · 조건에 맞는 ${itemLabel}${subjectParticle} 없습니다.`
         : `${shown}개 ${itemLabel}`;
       empty.hidden = shown !== 0;
     }

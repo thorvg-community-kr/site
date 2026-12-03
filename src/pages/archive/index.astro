@@ -1,0 +1,221 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CoreProgressDashboard from '../../components/CoreProgressDashboard.astro';
+import MermaidDiagrams from '../../components/MermaidDiagrams.astro';
+import { milestones, officialHub, officialNotice } from '../../data/schedule';
+import { hasAssignmentTag } from '../../lib/post-sections.js';
+import { deriveSummary } from '../../lib/summary.js';
+
+const base = import.meta.env.BASE_URL;
+const assignmentPosts = (await getCollection(
+  'blog',
+  ({ data }) => !data.draft && hasAssignmentTag(data.tags)
+)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const coreMentoring = await getEntry('archive', 'core-mentoring-2026');
+if (!coreMentoring) throw new Error('Missing archive entry: core-mentoring-2026');
+const { Content: CoreMentoringContent } = await render(coreMentoring);
+
+const fmt = (date: Date) => date.toLocaleDateString('ko-KR', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+---
+<Base
+  title="OSSCA 2026"
+  description="OSSCA 2026 기록"
+  active="archive"
+>
+  <section class="section">
+    <div class="container archive-unified">
+      <header class="archive-unified__head">
+        <h1 class="page-title">OSSCA 2026</h1>
+        <nav class="archive-unified__tabs" aria-label="OSSCA 2026 항목">
+          <a href="#schedule">일정</a>
+          <a href="#contributions">기여 대시보드</a>
+          <a href="#assignments">과제 ({assignmentPosts.length})</a>
+          <a href="#core-mentoring">Core 멘토링</a>
+        </nav>
+      </header>
+
+      <section class="archive-section" id="schedule" aria-labelledby="archive-schedule-title">
+        <header class="archive-section__head">
+          <h2 id="archive-schedule-title">일정</h2>
+          <nav class="schedule-sources" aria-label="공식 일정 출처">
+            <a
+              class="btn btn--secondary"
+              href={officialHub}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="2026 OSSCA 공식 페이지 (새 창)"
+            >공식 페이지</a>
+            <a
+              class="btn btn--secondary"
+              href={officialNotice}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="참여형 멘티 모집 공고 (새 창)"
+            >모집 공고</a>
+          </nav>
+        </header>
+
+        <div class="timeline-scroll" data-timeline-scroll tabindex="0" aria-label="OSSCA 2026 일정 타임라인">
+          <ol class="timeline">
+            {milestones.map((milestone) => (
+              <li
+                class="tl-item"
+                data-milestone="true"
+                data-datetime={milestone.datetime}
+                data-end-datetime={milestone.endDatetime}
+              >
+                <time class="tl-item__date" datetime={milestone.datetime}>{milestone.date}</time>
+                <h3 class="tl-item__title">{milestone.title}</h3>
+                <p class="tl-item__desc">{milestone.desc}</p>
+                <a
+                  class="tl-item__link"
+                  href={milestone.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${milestone.title} 공식 일정 보기 (새 창)`}
+                >공식 일정 보기</a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section class="archive-section" id="contributions" aria-labelledby="core-board-title">
+        <CoreProgressDashboard
+          scope="all"
+          title="ThorVG 기여 대시보드"
+          eyebrow=""
+          headingLevel="h2"
+        />
+      </section>
+
+      <section class="archive-section" id="assignments" aria-labelledby="archive-assignments-title">
+        <header class="archive-section__head">
+          <h2 id="archive-assignments-title">과제</h2>
+          {assignmentPosts.length > 0 && (
+            <label class="archive-search">
+              <span class="sr-only">과제 검색</span>
+              <input
+                class="search"
+                id="archive-assignment-search"
+                type="search"
+                placeholder="과제 검색"
+                aria-controls="archive-assignment-list"
+                autocomplete="off"
+              />
+            </label>
+          )}
+        </header>
+
+        {assignmentPosts.length > 0 ? (
+          <>
+            <div class="post-feed" id="archive-assignment-list">
+              {assignmentPosts.map((post) => {
+                const summary = post.data.summary || deriveSummary(post.body ?? '', 180);
+                return (
+                  <article
+                    class="post-row"
+                    data-archive-assignment
+                    data-search={[post.data.title, summary, ...post.data.tags, post.data.github].join(' ').toLowerCase()}
+                  >
+                    <a class="post-card__link" href={base + 'blog/' + post.id} aria-label={`${post.data.title} 읽기`}></a>
+                    <div class="post-row__main">
+                      <div class="post-card__meta">
+                        <a
+                          class="post-card__author"
+                          href={`https://github.com/${post.data.github}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`@${post.data.github} GitHub 프로필 (새 창)`}
+                        >
+                          <span class="post-card__author-name">@{post.data.github}</span>
+                        </a>
+                        <time datetime={post.data.date.toISOString()}>{fmt(post.data.date)}</time>
+                      </div>
+                      <h3 class="post-card__heading">
+                        <span class="post-card__title">{post.data.title}</span>
+                      </h3>
+                      {summary && <p class="post-row__excerpt">{summary}</p>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <p class="empty-state" id="archive-assignment-empty" hidden>조건에 맞는 과제가 없습니다.</p>
+          </>
+        ) : (
+          <p class="empty-state">등록된 과제 글이 없습니다.</p>
+        )}
+      </section>
+
+      <section class="archive-section" id="core-mentoring" aria-labelledby="archive-core-title">
+        <header class="archive-section__head">
+          <h2 id="archive-core-title">Core 멘토링</h2>
+          <a
+            class="archive-section__meta"
+            href={`https://github.com/${coreMentoring.data.github}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`@${coreMentoring.data.github} GitHub 프로필 (새 창)`}
+          >@{coreMentoring.data.github}</a>
+        </header>
+
+        <article class="prose archive-prose">
+          <CoreMentoringContent />
+        </article>
+      </section>
+    </div>
+  </section>
+
+  <MermaidDiagrams />
+
+  <script>
+    const search = document.getElementById('archive-assignment-search') as HTMLInputElement | null;
+    const empty = document.getElementById('archive-assignment-empty');
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-archive-assignment]'));
+
+    search?.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      let visible = 0;
+      for (const item of items) {
+        const match = !q || (item.dataset.search ?? '').includes(q);
+        item.hidden = !match;
+        if (match) visible += 1;
+      }
+      if (empty) empty.hidden = visible > 0;
+    });
+
+    const timeline = document.querySelector<HTMLElement>('[data-timeline-scroll]');
+    const milestones = [...document.querySelectorAll<HTMLElement>('.tl-item[data-datetime]')];
+
+    if (timeline && milestones.length) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const parseMilestoneDate = (value: string) =>
+        new Date(`${value}${value.length === 7 ? '-01' : ''}T00:00:00`);
+      const active = milestones.find((item) => {
+        const start = parseMilestoneDate(item.dataset.datetime ?? '');
+        const end = parseMilestoneDate(item.dataset.endDatetime ?? item.dataset.datetime ?? '');
+        return start <= today && today <= end;
+      });
+      const next = milestones.find((item) => parseMilestoneDate(item.dataset.datetime ?? '') > today);
+      const current = active ?? next ?? milestones.at(-1);
+
+      if (current) {
+        requestAnimationFrame(() => {
+          timeline.scrollTop = Math.max(
+            0,
+            timeline.scrollTop + current.getBoundingClientRect().top - timeline.getBoundingClientRect().top
+          );
+        });
+      }
+    }
+  </script>
+</Base>

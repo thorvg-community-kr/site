@@ -45,7 +45,8 @@ for (const h of items) {
 
 <script>
   const toc = document.querySelector('[data-article-toc]');
-  const wide = window.matchMedia('(min-width: 1280px)');
+  const hasBlogSidebar = Boolean(toc?.closest('.blog-library--article'));
+  const wide = window.matchMedia(hasBlogSidebar ? '(min-width: 1328px)' : '(min-width: 1280px)');
 
   if (toc instanceof HTMLDetailsElement) {
     // Narrow screens start collapsed. The HTML renders open, so it stays open as a no-JS fallback.
