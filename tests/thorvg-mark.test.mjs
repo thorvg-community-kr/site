@@ -20,6 +20,7 @@ test('uses the transparent monochrome black ThorVG silhouette across logo, favic
   }
 
   assert.equal((favicon.match(/<path\b/g) ?? []).length, 1, 'favicon must have one traced mark path');
+  assert.doesNotMatch(favicon, /<rect\b|<circle\b|\bstroke=/, 'favicon must have a transparent background without an icon box');
   assert.match(favicon, /viewBox="0 0 32 32"/, 'favicon must use a square 32x32 viewBox');
   assert.match(favicon, /C144\.373 37\.0515 112\.597 52\.8675 78\.8633 52\.9087/);
   assert.match(favicon, /#111111/);

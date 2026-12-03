@@ -72,6 +72,6 @@ test('wiki navigation, cross-links, TMath players, and media assets resolve to g
     }
   }
 
-  assert.ok(wikiPageCount >= 21, `expected wiki index + 20 docs, got ${wikiPageCount}`);
+  assert.ok(wikiPageCount >= 17, `expected wiki index + 16 docs, got ${wikiPageCount}`);
   assert.ok(tmathPlayerCount > 0, 'wiki docs must contain TMath players');
 });

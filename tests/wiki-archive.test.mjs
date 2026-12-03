@@ -94,11 +94,11 @@ test('wiki tree and graph helpers order sections, parse cross-links, and compute
   );
 });
 
-test('wiki index renders Obsidian/Quartz MOC with all 20 Nor-s docs and Explorer without Graph View, cards, or em-dashes', async () => {
+test('wiki index renders Obsidian/Quartz MOC with all 16 Nor-s docs and Explorer without Graph View, cards, or em-dashes', async () => {
   const html = await readPage('wiki/index.html');
   const entries = html.match(/<li\b[^>]*data-wiki-entry\b/g) ?? [];
 
-  assert.equal(entries.length, 20, 'wiki index must render all 20 technical docs');
+  assert.equal(entries.length, 16, 'wiki index must render all 16 technical docs');
   assert.match(html, /class="wiki-quartz"/);
   assert.match(html, /class="wiki-sidebar wiki-explorer"/);
   assert.match(html, /data-astro-transition-persist="wiki-explorer"/);
@@ -110,9 +110,10 @@ test('wiki index renders Obsidian/Quartz MOC with all 20 Nor-s docs and Explorer
   for (const section of ['엔진 아키텍처', 'CPU 엔진', '이슈 분석 사례', '개발 가이드 &amp; 참고']) {
     assert.ok(html.includes(section), `wiki index must include section ${section}`);
   }
-  for (const subgroup of ['파이프라인', '렌더링 요소', '영역 및 합성']) {
+  for (const subgroup of ['파이프라인', '렌더링 요소']) {
     assert.ok(html.includes(subgroup), `wiki index must include subgroup ${subgroup}`);
   }
+  assert.doesNotMatch(html, /cpu-engine\/(?:mask|clipping|viewport|blending)/);
 
   assert.doesNotMatch(html, /wiki-card-grid|wiki-doc-card|wiki-start-callout/);
   assert.doesNotMatch(html, /\[Core2026\]/);
@@ -188,7 +189,6 @@ test('legacy mentoring, assignments, schedule, and split archive URLs redirect c
     ['archive/core-mentoring/index.html', sitePath('archive/#core-mentoring')],
     ['blog/mentoring/01-dashboard/index.html', sitePath('archive/#core-mentoring')],
     ['blog/mentoring/07-1-engine-overview/index.html', sitePath('wiki/engine/overview/')],
-    ['blog/mentoring/cpuengine/matte/index.html', sitePath('wiki/cpu-engine/mask/#pixel-pipeline')],
   ];
 
   for (const [legacyPage, destination] of checks) {
@@ -211,7 +211,7 @@ test('all wiki pages resolve every local image and PDF asset in dist', async () 
   };
 
   const wikiHtmlFiles = await collectHtml(path.join(distDir, 'wiki'));
-  assert.ok(wikiHtmlFiles.length >= 21, 'expected wiki index + 20 article pages');
+  assert.ok(wikiHtmlFiles.length >= 17, 'expected wiki index + 16 article pages');
 
   const broken = [];
   for (const file of wikiHtmlFiles) {

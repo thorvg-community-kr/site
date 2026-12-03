@@ -22,6 +22,6 @@ All color tokens in `:root` and `:root[data-theme="dark"]` must remain 6-digit `
 ## Logo, Favicon, and Typography
 
 - **Brand mark**: Uses the static transparent monochrome ThorVG silhouette (`public/org-logo.svg`) paired with `Korea Community` in navigation and footer, with no icon frame or animation. Dark mode applies `filter: invert(1)`.
-- **Favicon**: Uses a centered `32x32` monochrome adaptive SVG badge (`public/favicon.svg`) that flips light/dark via `prefers-color-scheme`, alongside `public/favicon-32x32.png` and `public/apple-touch-icon.png`.
+- **Favicon**: Uses a transparent centered `32x32` monochrome adaptive SVG mark (`public/favicon.svg`, no background frame) that flips light/dark via `prefers-color-scheme`, alongside transparent `public/favicon-32x32.png` and `public/apple-touch-icon.png`.
 - **Typography**: Standard sans-serif (`Pretendard Variable` with system fallbacks) for headings and body, and `JetBrains Mono` for code, counters, and technical identifiers. Avoid stylized display fonts.
 - **Hierarchy & Surfaces**: Establish structure through `1px` hairline borders, monochrome contrast, and aligned `1120px` page containers (`scrollbar-gutter: stable`). Avoid decorative dot grids, card-box clutter, floating shadows on static panels, hover lift animations, and filler badges.

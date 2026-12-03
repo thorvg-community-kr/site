@@ -9,7 +9,7 @@ export const WIKI_SECTIONS = [
     key: 'cpu-engine',
     label: 'CPU 엔진',
     enLabel: 'CPU Engine',
-    description: '파이프라인, 렌더링 요소, 영역 및 합성 구현',
+    description: '파이프라인 및 렌더링 요소 구현',
   },
   {
     key: 'case-studies',
