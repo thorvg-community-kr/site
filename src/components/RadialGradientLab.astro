@@ -230,9 +230,12 @@ import GradientLabHeader from './GradientLabHeader.astro';
     return `rgb(${channels.join(', ')})`;
   };
 
-  document.querySelectorAll<HTMLElement>('[data-radial-lab]').forEach((rootElement, rootIndex) => {
-    const root = rootElement as RadialLabElement;
-    root.__radialLabCleanup?.();
+  const initRadialLabs = () => {
+    document.querySelectorAll<HTMLElement>('[data-radial-lab]').forEach((rootElement, rootIndex) => {
+      const root = rootElement as RadialLabElement;
+      if (root.dataset.initialized === 'true') return;
+      root.__radialLabCleanup?.();
+      root.dataset.initialized = 'true';
     const controller = new AbortController();
     const listenerOptions = { signal: controller.signal };
 
@@ -790,7 +793,11 @@ import GradientLabHeader from './GradientLabHeader.astro';
       status.textContent = 'Canvas fallback';
       status.title = 'ThorVG WebCanvas를 불러오지 못해 브라우저 Canvas 미리보기를 사용합니다.';
     });
-  });
+    });
+  };
+
+  initRadialLabs();
+  document.addEventListener('astro:page-load', initRadialLabs);
 </script>
 
 <style>

@@ -1,53 +1,58 @@
 # CLAUDE.md
 
-이 저장소에서 작업하는 에이전트와 기여자를 위한 규칙입니다.
+Guidelines for agents and contributors working in this repository.
 
-## 제품 원칙
+## Product Principles
 
-- 이 사이트는 **ThorVG 대한민국 개발자 커뮤니티 (`ThorVG Korea Community`)**의 기술 위키, 블로그, 오픈소스 기여 이슈, 프로젝트·실습, 아카이브 허브다.
-- 사용자에게 보이는 문구는 한국어로 작성한다. 코드, 경로, API 이름, 상태 값과 고유명사 같은 기술 식별자는 예외다.
-- 시각 규칙의 기준은 `DESIGN.md`, 실제 토큰의 기준은 `src/styles/global.css`다.
-- 기본 테마는 라이트다. 사용자가 고른 `light`와 `dark`를 `tvg-community-theme` 키(하위 호환을 위해 `ossca-thorvg-theme` 폴백 포함)에 저장한다. 저장 값이 정확히 `dark`일 때만 다크를 적용하고, 값이 없거나 잘못되면 라이트를 적용한다. 운영체제 테마를 자동 기본값으로 삼지 않는다.
+- This site is the official hub for **ThorVG Korea Community** (`ThorVG 대한민국 개발자 커뮤니티`), providing a technical Wiki, community Blog, open-source Issues mirror, Project playground/showcase, and OSSCA 2026 Archive.
+- User-facing UI copy is written in Korean. Technical identifiers (code, paths, API names, status values, proper nouns) remain in their original form.
+- Documentation (`CLAUDE.md`, `DESIGN.md`) and code comments are written in English.
+- Avoid decorative eyebrows, verbose filler blurbs, and em-dashes in UI templates and chrome.
+- Visual guidelines are defined in `DESIGN.md`; live design tokens live in `src/styles/global.css`.
+- The default theme is light. User preference (`light` or `dark`) is stored in `localStorage` under `tvg-community-theme` (with `ossca-thorvg-theme` fallback for backward compatibility). Dark mode is applied only when the stored value is strictly `dark`; missing or invalid values fall back to light rather than auto-matching OS preference.
 
-## 경로와 데이터 계약
+## Routes and Data Contracts
 
-- `/`: 커뮤니티 히어로, 실시간 콘텐츠 지표, 4개 섹션 기술 위키 바로가기, 최신 공개 블로그 글(최대 3개), 동기화된 최신 이슈(최대 4개), 프로젝트/자료/아카이브 카드를 보여 준다. 리더보드 대시보드는 두지 않는다.
-- `/wiki/` 및 `/wiki/[...slug]`: `src/content/wiki/`의 기술 문서를 4개 섹션(`engine`, `cpu-engine`, `case-studies`, `guides`)과 하위 그룹 트리로 표시하고, 실시간 검색·브레드크럼·오른쪽 목차·이전/다음 문서 이동을 제공한다.
-- `/blog/` 및 `/blog/[...slug]`: `src/content/blog/` 아래 `.md`/`.mdx` 및 동기화된 GitHub Discussions(`Blog` 카테고리, `과제` 태그 제외)를 최신순으로 보여 주고 검색·카테고리 필터·페이지네이션을 제공한다.
-- `/issues/` 및 `/issues/[number]`: 동기화된 이슈(`src/data/live-issues.json`)를 우선 사용하고, 없을 때 `src/data/issues.csv`를 폴백으로 사용한다. `thorvg/thorvg` 선택 시 `ai-review-issue/core/*.md` 기반 AI 리뷰와 난이도 정렬을 제공한다.
-- `/project/`: Playground 도구와 해커톤·게임잼 출품작을 통합 사이드바와 패널로 제공한다.
-- `/archive/`: OSSCA 2026 기록 보관소 허브. `/archive/assignments/`(과제 태그 글), `/archive/schedule/`(`src/data/schedule.ts`), `/archive/core-mentoring/`(`src/content/archive/core-mentoring-2026.mdx`, 리더보드 제외)를 포함한다.
-- `/thorvg/`: `src/pages/thorvg.astro`의 공식 문서·위키·도구 링크와 Lottie Diff 비교 도구를 제공한다.
-- 기존 경로(`/assignments/`, `/schedule/`, `/playground/`, `/blog/mentoring/...`)는 정적 리다이렉트로 호환성을 유지한다.
+- `/`: Blender DevTalk-style two-column layout (`Category` on the left, chronological `Latest` stream on the right) with a concise top intro and write CTA. Do not mount the contribution dashboard here.
+- `/wiki/` and `/wiki/[...slug]`: Technical docs from `src/content/wiki/` organized into 4 sections (`engine`, `cpu-engine`, `case-studies`, `guides`) and subgroups in a 3-column Obsidian/Quartz layout (persistent left `Explorer`, center MOC/article, right `TOC` and `Backlinks`; no Graph View). Wiki pages use scoped Astro `ClientRouter` with `transition:persist="wiki-explorer"` so navigating across docs does not reload or reset the sidebar.
+- `/blog/` and `/blog/[...slug]`: Community posts from `src/content/blog/` and synced GitHub Discussions (`Blog` category, excluding assignment-tagged posts) rendered as a hairline-separated feed with search, category filtering, hover-play Lottie previews, optimized local thumbnails, and 12-item pagination.
+- `/issues/` and `/issues/[number]`: Open issues synced to `src/data/live-issues.json` (with `src/data/issues.csv` fallback) filtered by search and repository. Selecting `thorvg/thorvg` reveals difficulty badges, sorting, and AI review pages generated from `ai-review-issue/core/*.md`.
+- `/project/`: Integrated Project studio combining interactive tools (LottiePlayer, Viewer, WebCanvas) and Hackathon/Gamejam entries from `src/data/live-hackathon.json`.
+- `/archive/`: Unified OSSCA 2026 page ordered `schedule` (`#schedule`) -> `contribution dashboard` (`#contributions`) -> `assignments` (`#assignments`) -> `Core mentoring` (`#core-mentoring`).
+- `/thorvg/`: Curated official links, community resources, and the client-side Lottie Diff comparison tool.
+- Legacy routes (`/assignments/`, `/schedule/`, `/playground/`, `/archive/assignments/`, `/archive/schedule/`, `/archive/core-mentoring/`, `/blog/mentoring/...`) are preserved as static redirects.
 
-## 내부 경로와 GitHub Pages
+## Internal Paths and GitHub Pages
 
-- 내부 링크와 정적 자산은 `import.meta.env.BASE_URL`을 사용한다. `/issues`처럼 루트 절대 경로를 하드코딩하지 않는다.
-- `astro.config.mjs`는 `BASE_PATH`를 `/` 또는 앞뒤 슬래시가 있는 `/<segment>/`로 정규화한다.
-- 정적 콘텐츠 미디어는 `src/lib/blog-media-assets.js`가 `blog-assets/`, `wiki-assets/`, `archive-assets/`로 복사·서빙한다.
+- Always prefix internal links and static assets with `import.meta.env.BASE_URL`. Never hardcode root-relative paths like `/issues`.
+- `astro.config.mjs` normalizes `BASE_PATH` to `/` or `/<segment>/`.
+- Static content media is copied and served under `blog-assets/`, `wiki-assets/`, and `archive-assets/` by `src/lib/blog-media-assets.js` and resolved uniformly (both standalone and inline/table Markdown images) by `src/lib/remark-lottie-images.js`.
 
-## 외부 실행 경계
+## External Execution Boundaries
 
-- 로컬 샘플은 `public/lottie/thorvg-sample.json`이다.
-- Lottie 웹 컴포넌트는 고정 버전과 SRI를 유지한다: `https://unpkg.com/@thorvg/lottie-player@1.0.9/dist/lottie-player.js`
-- iframe의 `sandbox`, `referrerpolicy`, 원본 열기 링크와 새 창 표기를 제거하지 않는다.
-- 외부 링크는 `target="_blank"`, `rel="noopener noreferrer"`, 한국어 새 창 레이블을 함께 사용한다.
+- The local Lottie sample lives at `public/lottie/thorvg-sample.json` (static monochrome black mark).
+- Keep the pinned Lottie web component version and SRI hash: `https://unpkg.com/@thorvg/lottie-player@1.0.9/dist/lottie-player.js`.
+- Never remove `sandbox`, `referrerpolicy`, source links, or new-window indicators on embedded iframes.
+- External links must include `target="_blank"`, `rel="noopener noreferrer"`, and accessible new-window labels.
 
-## 소스 경계
+## Source Boundaries
 
-- 위키 문서: `src/content/wiki/**/*.{md,mdx}`; 트리 헬퍼: `src/lib/wiki.js`
-- 블로그 문서: `src/content/blog/**/*.{md,mdx}`; 스키마: `src/content.config.ts`
-- 아카이브 문서: `src/content/archive/**/*.{md,mdx}`, `src/data/schedule.ts`
-- 이슈 내용: `src/data/live-issues.json`, `src/data/issues.csv`, `ai-review-issue/core/*.md`
-- 공통 레이아웃과 동작: `src/layouts`, `src/components`; 시각 토큰: `src/styles/global.css`
+- Wiki content: `src/content/wiki/**/*.{md,mdx}`; tree/graph helpers: `src/lib/wiki.js`
+- Blog content: `src/content/blog/**/*.{md,mdx}`; schemas: `src/content.config.ts`
+- Archive content: `src/content/archive/**/*.{md,mdx}`, `src/data/schedule.ts`, `src/data/core-contributions.json`
+- Issue data: `src/data/live-issues.json`, `src/data/issues.csv`, `ai-review-issue/core/*.md`
+- Sync scripts (read-only GitHub API with rate-limit pacing, retry, and snapshot fallback): `scripts/sync-*.mjs`
+- Shared layouts and components: `src/layouts/`, `src/components/`; visual tokens: `src/styles/global.css`
 
-## 검증
+## Verification
 
-변경을 마치기 전에 모두 실행한다.
+Run these checks before completing changes:
 
 ```bash
 npm run check
 npm test
+BASE_PATH=/site npm test
+npm run build
 ```
 
-`npm test`는 프로덕션 빌드와 `tests/*.test.mjs` 계약 테스트를 함께 실행한다.
+`npm test` runs the production build and all contract tests in `tests/*.test.mjs`. Always finish with a root (`BASE_PATH` unset) `npm run build` when using local `npm run preview`.

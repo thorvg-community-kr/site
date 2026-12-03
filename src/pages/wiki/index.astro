@@ -25,6 +25,7 @@ const tree = buildWikiTree(docs);
   title="Wiki"
   description="ThorVG 기술 위키"
   active="wiki"
+  wikiTransitions
 >
   <section class="section section--wiki-shell">
     <div class="wiki-quartz">
@@ -131,41 +132,49 @@ const tree = buildWikiTree(docs);
   </section>
 
   <script>
-    const search = document.getElementById('wiki-search') as HTMLInputElement | null;
-    const count = document.getElementById('wiki-count');
-    const empty = document.getElementById('wiki-empty');
-    const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-wiki-entry]'));
-    const subgroups = Array.from(document.querySelectorAll<HTMLElement>('[data-wiki-subgroup]'));
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-wiki-section]'));
+    const initWikiIndexSearch = () => {
+      const search = document.getElementById('wiki-search') as HTMLInputElement | null;
+      if (!search || search.dataset.bound === 'true') return;
+      search.dataset.bound = 'true';
 
-    const applySearch = () => {
-      const q = (search?.value ?? '').trim().toLowerCase();
-      let shown = 0;
+      const count = document.getElementById('wiki-count');
+      const empty = document.getElementById('wiki-empty');
+      const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-wiki-entry]'));
+      const subgroups = Array.from(document.querySelectorAll<HTMLElement>('[data-wiki-subgroup]'));
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-wiki-section]'));
 
-      for (const entry of entries) {
-        const matches = !q || (entry.dataset.wikiSearch ?? '').includes(q);
-        entry.hidden = !matches;
-        if (matches) shown += 1;
-      }
+      const applySearch = () => {
+        const q = (search.value ?? '').trim().toLowerCase();
+        let shown = 0;
 
-      for (const subgroup of subgroups) {
-        const visible = [...subgroup.querySelectorAll<HTMLElement>('[data-wiki-entry]')].some((item) => !item.hidden);
-        subgroup.hidden = !visible;
-      }
+        for (const entry of entries) {
+          const matches = !q || (entry.dataset.wikiSearch ?? '').includes(q);
+          entry.hidden = !matches;
+          if (matches) shown += 1;
+        }
 
-      for (const section of sections) {
-        const visible = [...section.querySelectorAll<HTMLElement>('[data-wiki-entry]')].some((item) => !item.hidden);
-        section.hidden = !visible;
-      }
+        for (const subgroup of subgroups) {
+          const visible = [...subgroup.querySelectorAll<HTMLElement>('[data-wiki-entry]')].some((item) => !item.hidden);
+          subgroup.hidden = !visible;
+        }
 
-      if (count) {
-        count.textContent = shown === 0
-          ? '0개 문서 · 조건에 맞는 위키 문서가 없습니다.'
-          : `${shown}개 문서`;
-      }
-      if (empty) empty.hidden = shown > 0;
+        for (const section of sections) {
+          const visible = [...section.querySelectorAll<HTMLElement>('[data-wiki-entry]')].some((item) => !item.hidden);
+          section.hidden = !visible;
+        }
+
+        if (count) {
+          count.textContent = shown === 0
+            ? '0개 문서 · 조건에 맞는 위키 문서가 없습니다.'
+            : `${shown}개 문서`;
+        }
+        if (empty) empty.hidden = shown > 0;
+      };
+
+      search.addEventListener('input', applySearch);
     };
 
-    search?.addEventListener('input', applySearch);
+    initWikiIndexSearch();
+    document.addEventListener('astro:page-load', initWikiIndexSearch);
   </script>
 </Base>

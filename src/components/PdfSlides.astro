@@ -49,8 +49,10 @@ const pdfUrl = `${base}${src.replace(/^\/+/, '')}`;
 
   GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-  document.querySelectorAll('[data-pdf-slides]').forEach(async (viewer) => {
-    if (!(viewer instanceof HTMLElement)) return;
+  const initPdfSlides = () => {
+    document.querySelectorAll('[data-pdf-slides]').forEach(async (viewer) => {
+      if (!(viewer instanceof HTMLElement) || viewer.dataset.pdfReady === 'true') return;
+      viewer.dataset.pdfReady = 'true';
 
     const pdfUrl = viewer.dataset.pdfUrl;
     const title = viewer.dataset.title ?? 'PDF 슬라이드';
@@ -175,7 +177,11 @@ const pdfUrl = `${base}${src.replace(/^\/+/, '')}`;
     } catch {
       showError();
     }
-  });
+    });
+  };
+
+  initPdfSlides();
+  document.addEventListener('astro:page-load', initPdfSlides);
 </script>
 
 <style>

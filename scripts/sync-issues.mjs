@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const output = new URL('../src/data/live-issues.json', import.meta.url);
 const repositoriesEndpoint = 'https://api.github.com/orgs/thorvg/repos?type=all&per_page=100';
@@ -11,13 +11,25 @@ const nextPage = (link) =>
 const headers = {
   Accept: 'application/vnd.github+json',
   'X-GitHub-Api-Version': '2022-11-28',
+  'User-Agent': 'thorvg-community-kr-site',
   ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const getPage = async (url) => {
-  const response = await fetch(url, { method: 'GET', headers });
-  if (!response.ok) throw new Error(`GitHub issue sync failed: ${response.status} ${response.statusText}`);
-  return { data: await response.json(), next: nextPage(response.headers.get('link')) };
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await fetch(url, { method: 'GET', headers });
+    if (response.ok) {
+      return { data: await response.json(), next: nextPage(response.headers.get('link')) };
+    }
+    const retryable = response.status === 429 || response.status >= 500;
+    if (retryable && attempt < 2) {
+      await sleep(3000 * (attempt + 1));
+      continue;
+    }
+    throw new Error(`GitHub issue sync failed: ${response.status} ${response.statusText}`);
+  }
 };
 
 const toIssue = (repo, issue) => {
@@ -51,12 +63,29 @@ async function fetchAll(url) {
   return items;
 }
 
-const repositories = (await fetchAll(repositoriesEndpoint)).filter((repo) => !repo.fork);
-const issues = [];
-for (const repo of repositories) {
-  const page = await fetchAll(`https://api.github.com/repos/${repo.full_name}/issues?state=open&sort=updated&direction=desc&per_page=100`);
-  issues.push(...page.map((issue) => toIssue(repo, issue)).filter(Boolean));
+const hasExistingSnapshot = async () => {
+  try {
+    const existing = JSON.parse(await readFile(output, 'utf8'));
+    return Array.isArray(existing.issues);
+  } catch {
+    return false;
+  }
+};
+
+try {
+  const repositories = (await fetchAll(repositoriesEndpoint)).filter((repo) => !repo.fork);
+  const issues = [];
+  for (const repo of repositories) {
+    const page = await fetchAll(`https://api.github.com/repos/${repo.full_name}/issues?state=open&sort=updated&direction=desc&per_page=100`);
+    issues.push(...page.map((issue) => toIssue(repo, issue)).filter(Boolean));
+  }
+  issues.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  await writeFile(output, `${JSON.stringify({ generatedAt: new Date().toISOString(), issues }, null, 2)}\n`);
+  console.log(`Synced ${issues.length} open issues from ${repositories.length} ThorVG repositories.`);
+} catch (error) {
+  if (await hasExistingSnapshot()) {
+    console.warn(`${error instanceof Error ? error.message : error}\nKeeping the existing src/data/live-issues.json snapshot.`);
+  } else {
+    throw error;
+  }
 }
-issues.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-await writeFile(output, `${JSON.stringify({ generatedAt: new Date().toISOString(), issues }, null, 2)}\n`);
-console.log(`Synced ${issues.length} open issues from ${repositories.length} ThorVG repositories.`);

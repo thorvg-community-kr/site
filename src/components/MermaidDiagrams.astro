@@ -2,11 +2,18 @@
 // Render Mermaid blocks inside `.prose` and update them when the theme changes.
 ---
 <script>
-  const mermaidBlocks = Array.from(
-    document.querySelectorAll<HTMLElement>('.prose pre[data-language="mermaid"]')
-  );
+  let mermaidObserver: MutationObserver | null = null;
 
-  if (mermaidBlocks.length) {
+  const initMermaidDiagrams = async () => {
+    mermaidObserver?.disconnect();
+    mermaidObserver = null;
+
+    const mermaidBlocks = Array.from(
+      document.querySelectorAll<HTMLElement>('.prose pre[data-language="mermaid"]')
+    );
+
+    if (!mermaidBlocks.length) return;
+
     const { default: mermaid } = await import('mermaid');
     const root = document.documentElement;
     const diagrams = mermaidBlocks.map((block) => {
@@ -70,6 +77,7 @@
       });
 
       for (const { host, source } of diagrams) {
+        if (!host.isConnected) continue;
         host.classList.remove('mermaid-diagram--error');
         host.removeAttribute('data-processed');
         host.textContent = source;
@@ -89,9 +97,13 @@
     };
 
     await renderMermaid();
-    new MutationObserver(() => { void renderMermaid(); }).observe(root, {
+    mermaidObserver = new MutationObserver(() => { void renderMermaid(); });
+    mermaidObserver.observe(root, {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
-  }
+  };
+
+  void initMermaidDiagrams();
+  document.addEventListener('astro:page-load', () => { void initMermaidDiagrams(); });
 </script>

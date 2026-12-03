@@ -128,12 +128,18 @@ const hackathonJobs = async () => {
 const loadSource = async ({ localPath, sourceUrl }) => {
   if (localPath) return readFile(localPath);
 
-  const response = await fetch(sourceUrl, {
-    headers: { Accept: 'image/*', 'User-Agent': 'OSSCA-ThorVG-site' },
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return Buffer.from(await response.arrayBuffer());
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch(sourceUrl, {
+      headers: { Accept: 'image/*', 'User-Agent': 'thorvg-community-kr-site' },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (response.ok) return Buffer.from(await response.arrayBuffer());
+    if ((response.status === 429 || response.status >= 500) && attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      continue;
+    }
+    throw new Error(`HTTP ${response.status}`);
+  }
 };
 
 const optimize = async (job) => {

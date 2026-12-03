@@ -153,10 +153,12 @@ import GradientLabHeader from './GradientLabHeader.astro';
     return `rgb(${channels.join(', ')})`;
   };
 
-  document.querySelectorAll<HTMLElement>('[data-linear-lab]').forEach((rootElement, rootIndex) => {
-    const root = rootElement as LinearLabElement;
-    root.__linearLabCleanup?.();
-    delete root.dataset.initialized;
+  const initLinearLabs = () => {
+    document.querySelectorAll<HTMLElement>('[data-linear-lab]').forEach((rootElement, rootIndex) => {
+      const root = rootElement as LinearLabElement;
+      if (root.dataset.initialized === 'true') return;
+      root.__linearLabCleanup?.();
+      root.dataset.initialized = 'true';
     const controller = new AbortController();
     const listenerOptions = { signal: controller.signal };
 
@@ -492,7 +494,11 @@ import GradientLabHeader from './GradientLabHeader.astro';
     };
 
     boot();
-  });
+    });
+  };
+
+  initLinearLabs();
+  document.addEventListener('astro:page-load', initLinearLabs);
 </script>
 
 <style>

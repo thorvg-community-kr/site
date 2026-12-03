@@ -144,6 +144,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; letter-spacing: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; scrollbar-gutter: stable; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 body {
   min-height: 100%;
   overflow-x: clip;

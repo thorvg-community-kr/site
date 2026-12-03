@@ -60,7 +60,7 @@ const fmt = (date: Date) =>
     timeZone: 'UTC',
   });
 ---
-<Base title={`${entry.data.title} · Wiki`} description={description} active="wiki">
+<Base title={`${entry.data.title} · Wiki`} description={description} active="wiki" wikiTransitions>
   <section class="section section--wiki-shell">
     <div class="wiki-quartz wiki-quartz--article">
       <WikiSidebar tree={tree} totalCount={totalCount} currentSlug={entry.data.wikiSlug} />

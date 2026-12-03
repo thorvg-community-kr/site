@@ -101,6 +101,7 @@ test('wiki index renders Obsidian/Quartz MOC with all 20 Nor-s docs and Explorer
   assert.equal(entries.length, 20, 'wiki index must render all 20 technical docs');
   assert.match(html, /class="wiki-quartz"/);
   assert.match(html, /class="wiki-sidebar wiki-explorer"/);
+  assert.match(html, /data-astro-transition-persist="wiki-explorer"/);
   assert.doesNotMatch(html, /data-wiki-graph|Graph View/);
   assert.match(html, /<h1\b[^>]*class="sr-only"[^>]*>ThorVG 기술 위키<\/h1>/);
   assert.match(html, /id="wiki-search"/);
@@ -128,6 +129,7 @@ test('wiki article pages render Quartz 3-column shell with Explorer, TOC, Backli
   assert.match(html, /파이프라인/);
   assert.match(html, /<h1\b[^>]*>Draw \/ Raster<\/h1>/);
   assert.match(html, /class="wiki-sidebar wiki-explorer"/);
+  assert.match(html, /data-astro-transition-persist="wiki-explorer"/);
   assert.doesNotMatch(html, /data-wiki-graph|Graph View/);
   assert.match(html, /data-article-toc/);
   assert.match(html, /class="wiki-backlinks"/);
@@ -152,7 +154,7 @@ test('archive page unifies OSSCA 2026 in schedule, contributions, assignments, a
   );
   assert.ok(
     scheduleIdx < contributionsIdx && contributionsIdx < assignmentsIdx && assignmentsIdx < coreIdx,
-    'sections must be ordered 일정 -> 기여 대시보드 -> 과제 -> Core 멘토링'
+    'sections must be ordered schedule -> contributions -> assignments -> Core mentoring'
   );
   assert.match(
     archiveHome,
@@ -164,7 +166,8 @@ test('archive page unifies OSSCA 2026 in schedule, contributions, assignments, a
   assert.match(archiveHome, /이슈 추천/);
   assert.doesNotMatch(archiveHome, /archive-card|archive-banner|blog-write-link/);
   assert.doesNotMatch(archiveHome, /프로그램 기간 동안 진행했던 과제/);
-  assert.doesNotMatch(archiveHome, /—/);
+  const archiveSource = await readFile(new URL('../src/pages/archive/index.astro', import.meta.url), 'utf8');
+  assert.doesNotMatch(archiveSource, /—/);
 });
 
 test('contribution dashboard stays scoped to Archive rather than Home or Wiki', async () => {

@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
@@ -8,7 +9,8 @@ const {
   title = '',
   description = 'ThorVG 대한민국 개발자 커뮤니티',
   active,
-} = Astro.props as { title?: string; description?: string; active?: string };
+  wikiTransitions = false,
+} = Astro.props as { title?: string; description?: string; active?: string; wikiTransitions?: boolean };
 const siteTitle = 'ThorVG Korea Community';
 const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} | ThorVG 대한민국 개발자 커뮤니티`;
 ---
@@ -19,27 +21,39 @@ const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} | ThorVG 대
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" />
+    {wikiTransitions && <ClientRouter />}
     <script is:inline>
       (() => {
-        const root = document.documentElement;
-        let theme = 'light';
-
-        try {
-          const stored =
-            localStorage.getItem('tvg-community-theme') ??
-            localStorage.getItem('ossca-thorvg-theme');
-          theme = stored === 'dark' ? 'dark' : 'light';
-        } catch {}
-
-        root.dataset.theme = theme;
-        const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-        const syncThemeColor = () => {
+        const readTheme = () => {
+          let theme = 'light';
+          try {
+            const stored =
+              localStorage.getItem('tvg-community-theme') ??
+              localStorage.getItem('ossca-thorvg-theme');
+            theme = stored === 'dark' ? 'dark' : 'light';
+          } catch {}
+          return theme;
+        };
+        const applyTheme = (doc) => {
+          const root = doc.documentElement;
+          const theme = readTheme();
+          root.dataset.theme = theme;
+          const themeColorMeta = doc.querySelector('meta[name="theme-color"]');
           const color = getComputedStyle(root).getPropertyValue('--theme-color').trim();
           if (color) themeColorMeta?.setAttribute('content', color);
         };
 
-        syncThemeColor();
-        document.addEventListener('DOMContentLoaded', syncThemeColor, { once: true });
+        applyTheme(document);
+        document.addEventListener('DOMContentLoaded', () => applyTheme(document), { once: true });
+        if (!window.__tvgThemeSwapBound) {
+          window.__tvgThemeSwapBound = true;
+          document.addEventListener('astro:before-swap', (event) => {
+            if (event.newDocument) {
+              event.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme || readTheme();
+            }
+          });
+          document.addEventListener('astro:after-swap', () => applyTheme(document));
+        }
       })();
     </script>
     <title>{fullTitle}</title>
@@ -53,7 +67,7 @@ const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} | ThorVG 대
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
-    <Nav active={active} />
+    <Nav active={active} persist={wikiTransitions} />
     <main id="main">
       <slot />
     </main>

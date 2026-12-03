@@ -69,7 +69,10 @@ import GradientLabHeader from './GradientLabHeader.astro';
 </section>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-gradient-table]').forEach((root) => {
+  const initGradientTables = () => {
+    document.querySelectorAll<HTMLElement>('[data-gradient-table]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
     const stopFields = Array.from(root.querySelectorAll<HTMLElement>('[data-stop]'));
     const canvas = root.querySelector<HTMLCanvasElement>('[data-table-canvas]');
     const indexRange = root.querySelector<HTMLInputElement>('[data-index-range]');
@@ -196,7 +199,11 @@ import GradientLabHeader from './GradientLabHeader.astro';
     indexRange.addEventListener('input', () => showIndex(Number(indexRange.value)));
 
     update();
-  });
+    });
+  };
+
+  initGradientTables();
+  document.addEventListener('astro:page-load', initGradientTables);
 </script>
 
 <style>

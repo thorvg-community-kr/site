@@ -198,6 +198,7 @@ const formatShortDate = (date: Date) => {
               <article
                 class:list={['latest-row', { 'latest-row--pinned': item.pinned }]}
                 data-recent-post={item.kind === 'blog' ? 'true' : undefined}
+                data-pinned={item.pinned ? 'true' : undefined}
                 data-date={item.date.getTime()}
               >
                 <div class="latest-row__avatar" aria-hidden="true">

@@ -1,6 +1,6 @@
 ---
 const base = import.meta.env.BASE_URL;
-const { active } = Astro.props as { active?: string };
+const { active, persist = false } = Astro.props as { active?: string; persist?: boolean };
 const links = [
   { key: 'home', label: 'Home', href: base },
   { key: 'wiki', label: 'Wiki', href: base + 'wiki/' },
@@ -10,7 +10,7 @@ const links = [
   { key: 'archive', label: 'Archive', href: base + 'archive/' },
 ];
 ---
-<header class="nav">
+<header class="nav" transition:persist={persist ? 'site-nav' : undefined}>
   <div class="container">
     <a class="nav__brand" href={base} aria-label="ThorVG Korea Community 홈">
       <img class="org-logo nav__logo" src={base + 'org-logo.svg'} alt="" width="20" height="22" aria-hidden="true" />

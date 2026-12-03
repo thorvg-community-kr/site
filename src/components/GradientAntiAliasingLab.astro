@@ -157,9 +157,10 @@ const canvasId = 'gradient-aa-lab-canvas';
     Math.round(from[3] + (to[3] - from[3]) * t),
   ];
 
-  document.querySelectorAll<HTMLElement>('[data-aa-lab]').forEach((root) => {
-    if (root.dataset.bound === 'true') return;
-    root.dataset.bound = 'true';
+  const initAaLabs = () => {
+    document.querySelectorAll<HTMLElement>('[data-aa-lab]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
 
     const canvasElement = root.querySelector<HTMLCanvasElement>('canvas')!;
     const lengthInput = root.querySelector<HTMLInputElement>('[data-length]')!;
@@ -368,7 +369,11 @@ const canvasId = 'gradient-aa-lab-canvas';
       root.classList.add('has-error');
       status.textContent = '렌더링 실패';
     });
-  });
+    });
+  };
+
+  initAaLabs();
+  document.addEventListener('astro:page-load', initAaLabs);
 </script>
 
 <style>
